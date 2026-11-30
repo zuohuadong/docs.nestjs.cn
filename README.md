@@ -768,10 +768,10 @@ Nest 旨在提供一个开箱即用的应用程序体系结构，允许轻松创
         </a>
     </td>
     <td align="center">
-        <a href="https://github.com/muyu66">
-            <img src="https://avatars.githubusercontent.com/u/20837526?v=4" width="100;" alt="muyu66"/>
+        <a href="https://github.com/su-zhuzhu">
+            <img src="https://avatars.githubusercontent.com/u/20837526?v=4" width="100;" alt="su-zhuzhu"/>
             <br />
-            <sub><b>muyu66</b></sub>
+            <sub><b>su-zhuzhu</b></sub>
         </a>
     </td>
     <td align="center">
