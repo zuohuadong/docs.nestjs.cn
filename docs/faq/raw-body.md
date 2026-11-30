@@ -1,7 +1,7 @@
 <!-- 此文件从 content/faq/raw-body.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T23:12:50.834Z -->
+<!-- 生成时间: 2026-11-30T11:28:12.682Z -->
 <!-- 源文件: content/faq/raw-body.md -->
-<!-- 源哈希: c9232d2306545c851b8aa406e8a9949e -->
+<!-- 源哈希: 47b3d550fcf4476f981168773d77f763 -->
 
 ### 原始请求体
 
@@ -130,3 +130,7 @@ app.useBodyParser('application/json', { bodyLimit });
 ```
 
 `useBodyParser()` 方法会尊重应用程序选项中传入的 `rawBody` 选项。
+
+#### 与 Node 适配器配合使用
+
+`NodeAdapter` 的工作方式与 Express 描述的一致：使用 `NestNodeApplication` 类型传入 `rawBody: true`，将请求类型化为 `RawBodyRequest<NodeRequest>`（`NodeRequest` 从 `@nestjs/platform-node` 导出），并使用相同的参数调用 `useBodyParser()`。
