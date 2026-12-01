@@ -1,11 +1,11 @@
 <!-- 此文件从 content/middlewares.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:03:44.226Z -->
+<!-- 生成时间: 2026-12-01T19:00:16.001Z -->
 <!-- 源文件: content/middlewares.md -->
-<!-- 源哈希: 7eb4055e29cee9c443041554573bb99d -->
+<!-- 源哈希: f06c84e63f0a7e0ed11e6dcf37984a44 -->
 
 ### 中间件
 
-中间件是一个在路由处理程序**之前**调用的函数。中间件函数可以访问 [request](https://expressjs.com/en/4x/api.html#req) 和 [response](https://expressjs.com/en/4x/api.html#res) 对象，以及应用程序请求-响应周期中的 `next()` 中间件函数。**next** 中间件函数通常由名为 `next` 的变量表示。
+中间件是一个在路由处理程序**之前**调用的函数。中间件函数可以访问 [request](https://expressjs.com/en/4x/api.html#req) 和 [response](https://expressjs.com/en/4x/api.html#res) 对象，以及应用程序请求-响应周期中的 `next()` 中间件函数。下一个中间件函数通常由名为 `next` 的变量表示。
 
 <figure><img class="illustrative-image" src="/assets/Middlewares_1.png" /></figure>
 
@@ -66,7 +66,7 @@ export class AppModule implements NestModule {
 
 ```
 
-在上面的示例中，`LoggerMiddleware` 应用于 `CatsController` 中定义的 `/cats` 路由处理程序。要将中间件限制在特定的请求方法上，请将包含路由 `path` 和请求 `method` 的对象传递给 `forRoutes()` 方法。下面的示例导入 `RequestMethod` 枚举以引用所需的请求方法。
+在上面的示例中，`LoggerMiddleware` 应用于 `CatsController` 中定义的 `/cats` 路由处理程序。要将中间件限制在特定的请求方法上，请将包含路由 `path` 和请求 `method` 的对象传递给 `forRoutes()` 方法。下面的示例导入了 `RequestMethod` 枚举以引用所需的请求方法。
 
 ```typescript title="app.module.ts"
 import { Module, NestModule, RequestMethod, MiddlewareConsumer } from '@nestjs/common';
@@ -86,9 +86,9 @@ export class AppModule implements NestModule {
 
 ```
 
-> info **提示** `configure()` 方法可以是异步的。使用 `async` 来 `await` 方法体内部异步操作的完成。
+> info **提示** `configure()` 方法可以是异步的。使用 `async` 声明它，以 `await` 方法体内部异步操作的完成。
 
-> warning **警告** 使用 Express 适配器时，Nest 默认注册 `json` 和 `urlencoded` 正文解析器（`express.json()` 和 `express.urlencoded()`）。要通过 `MiddlewareConsumer` 自定义这些解析器，请在使用 `NestFactory.create()` 创建应用程序时，将 `bodyParser` 选项设置为 `false` 来禁用默认设置。
+> warning **警告** 使用 Express 和 Node 适配器时，Nest 默认注册了 `json` 和 `urlencoded` body 解析器（Express 上的 `express.json()` 和 `express.urlencoded()`，Node 上的适配器内置解析器）。要通过 `MiddlewareConsumer` 自定义这些解析器，请在使用 `NestFactory.create()` 创建应用程序时，将 `bodyParser` 选项设置为 `false` 来禁用默认设置。
 
 #### 路由通配符
 
@@ -102,7 +102,7 @@ forRoutes({
 
 ```
 
-> info **提示** `splat` 只是通配符参数的名称，没有特殊含义。您可以使用任何名称，例如 `*wildcard`。
+> info **提示** `splat` 仅是通配符参数的名称，没有特殊含义。您可以使用任何名称，例如 `*wildcard`。
 
 `'abcd/*splat'` 路由路径匹配 `abcd/1`、`abcd/123`、`abcd/abc` 等。基于字符串的路径将连字符（`-`）和点（`.`）视为字面量。然而，没有附加字符的 `abcd/` 不匹配。要使其也匹配，请用花括号将通配符包裹起来使其可选：
 
@@ -114,11 +114,11 @@ forRoutes({
 
 ```
 
-> warning **警告** 纯字符串路径在不同适配器上的匹配子路径的方式不同。在使用 Express 和 Node 适配器时，`forRoutes('cats')` 也会为像 `/cats/breed` 这样的子路径运行中间件。在使用 Fastify 时，它只匹配 `/cats`。要在所有适配器上匹配 `/cats` 及其子路径，请将斜杠放在可选通配符内部：`forRoutes('cats{/*splat&#125;')`。
+> warning **警告** 纯字符串路径在不同适配器上匹配子路径的方式不同。在使用 Express 和 Node 适配器时，`forRoutes('cats')` 也会为像 `/cats/breed` 这样的子路径运行中间件。在使用 Fastify 时，它只匹配 `/cats`。要在所有适配器上匹配 `/cats` 及其子路径，请将斜杠放在可选通配符内部：`forRoutes('cats{/*splat&#125;')`。
 
 #### 中间件消费者
 
-`MiddlewareConsumer` 是一个辅助类，提供多个内置方法来管理中间件。它们都可以**链式调用**在 [fluent style](https://en.wikipedia.org/wiki/Fluent_interface) 中。`forRoutes()` 方法接受单个字符串、多个字符串、`RouteInfo` 对象、控制器类或多个控制器类。在大多数情况下，您会传递一个逗号分隔的**控制器**列表。下面是一个使用单个控制器的示例：
+`MiddlewareConsumer` 是一个辅助类，提供了一些内置方法来管理中间件。它们都可以**链式调用**在 [fluent style](https://en.wikipedia.org/wiki/Fluent_interface) 中。`forRoutes()` 方法接受单个字符串、多个字符串、`RouteInfo` 对象、控制器类或多个控制器类。在大多数情况下，您将传递一个逗号分隔的**控制器**列表。下面是一个使用单个控制器的示例：
 
 ```typescript title="app.module.ts"
 import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
@@ -139,7 +139,7 @@ export class AppModule implements NestModule {
 
 ```
 
-> info **提示** `apply()` 方法接受单个中间件或多个参数来指定 <a href="/overview/middlewares#多个中间件">多个中间件</a>。
+> info **提示** `apply()` 方法接受单个中间件或多个参数以指定<a href="/overview/middlewares#多个中间件">多个中间件</a>。
 
 #### 排除路由
 
@@ -157,11 +157,11 @@ consumer
 
 ```
 
-在上面的示例中，`LoggerMiddleware` 绑定到 `CatsController` 内部定义的所有路由，**除了**传递给 `exclude()` 方法的三个条目匹配的路由。
+在上面的示例中，`LoggerMiddleware` 绑定到 `CatsController` 内定义的所有路由，**除了**传递给 `exclude()` 方法的三个条目匹配的路由。
 
-> info **提示** `exclude()` 方法支持使用 [path-to-regexp](https://github.com/pillarjs/path-to-regexp#parameters) 包中的通配符参数。
+> info **提示** `exclude()` 方法使用 [path-to-regexp](https://github.com/pillarjs/path-to-regexp#parameters) 包支持通配符参数。
 
-传递给 `exclude()` 的路径在声明时没有 [global prefix](/faq/global-prefix)，除非路由被排除在外，否则 Nest 会添加它。如果一个排除项匹配一个被全局前缀排除且没有参数或通配符的路径，则该路径的中间件也会被跳过，该路径将不带前缀被服务。此匹配遵循路由器的区分大小写。
+传递给 `exclude()` 的路径在声明时没有 [global prefix](/faq/global-prefix)，除非路由被排除在全局前缀之外。如果一个排除项匹配一个被排除在全局前缀之外且没有参数或通配符的路径，则该路径也跳过中间件，该路径将不带前缀提供。此匹配遵循路由器的区分大小写。
 
 ```typescript
 // main.ts
@@ -179,7 +179,7 @@ consumer
 
 #### 函数式中间件
 
-我们一直在使用的 `LoggerMiddleware` 类非常简单：它没有成员，没有额外的方法，也没有依赖。像这样的中间件可以定义为普通函数，而不是类。这种类型的中间件称为**函数式中间件**。让我们将日志中间件从类转换为函数以说明区别：
+我们使用的 `LoggerMiddleware` 类非常简单：它没有成员，没有额外的方法，也没有依赖。像这样的中间件可以定义为一个纯函数而不是一个类。这种类型的中间件称为**函数式中间件**。让我们将日志中间件从类转换为函数以说明区别：
 
 ```typescript title="logger.middleware.ts"
 import type { Request, Response, NextFunction } from 'express';
@@ -281,4 +281,4 @@ use(req: Request, res: Response, next: NextFunction) {
 
 > warning **警告** 由于中间件在选择路由处理程序之前运行，只有**全局**异常过滤器（使用 `app.useGlobalFilters()` 或 `APP_FILTER` 令牌注册的）才会捕获从中间件抛出的异常。方法作用域和控制器作用域的过滤器不会被调用，并且不支持使用 `@UseFilters()` 将过滤器绑定到中间件类。
 
-> info **提示** 使用 `app.use()` 注册的中间件由底层 HTTP 平台（Express 或 Fastify）处理，而不是由 Nest 的 `MiddlewareModule` 处理。最好使用使用 `MiddlewareConsumer` 绑定的中间件抛出错误（或调用 `next(err)`），以便异常层可以处理它们。
+> info **提示** 使用 `app.use()` 注册的中间件由底层 HTTP 平台（Express 或 Fastify）处理，而不是由 Nest 的 `MiddlewareModule` 处理。最好使用 `MiddlewareConsumer` 绑定的中间件抛出错误（或调用 `next(err)`），以便异常层可以处理它们。
