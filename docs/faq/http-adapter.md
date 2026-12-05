@@ -1,7 +1,7 @@
 <!-- 此文件从 content/faq/http-adapter.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T01:03:45.559Z -->
+<!-- 生成时间: 2026-12-05T10:35:31.908Z -->
 <!-- 源文件: content/faq/http-adapter.md -->
-<!-- 源哈希: 87285b1677a5a6694b0cf87b8199455a -->
+<!-- 源哈希: 5b635c9debdd1ec666eb1491e06a08d9 -->
 
 ### HTTP 适配器
 
@@ -21,7 +21,7 @@ const httpAdapter = app.getHttpAdapter();
 
 #### 可注入
 
-要从应用上下文内部获取对 `HttpAdapterHost` 的引用，像注入任何其他提供者一样注入它（例如，使用构造函数注入）：
+要从应用上下文内部获取对 `HttpAdapterHost` 的引用，请像注入任何其他提供者一样注入它（例如，使用构造函数注入）：
 
 ```typescript
 export class CatsService {
@@ -32,7 +32,7 @@ export class CatsService {
 
 > info **提示** `HttpAdapterHost` 从 `@nestjs/core` 包中导入。
 
-`HttpAdapterHost` **不是**实际的 `HttpAdapter`。要获取实际的 `HttpAdapter` 实例，请读取其 `httpAdapter` 属性：
+`HttpAdapterHost` **不是** 实际的 `HttpAdapter`。要获取实际的 `HttpAdapter` 实例，请读取其 `httpAdapter` 属性：
 
 ```typescript
 const adapterHost = app.get(HttpAdapterHost);
@@ -42,7 +42,7 @@ const httpAdapter = adapterHost.httpAdapter;
 
 `httpAdapter` 是包装底层框架的 HTTP 适配器实例。它是 `ExpressAdapter`、`FastifyAdapter` 或 `NodeAdapter` 的实例（它们都继承自 `AbstractHttpAdapter`）。
 
-适配器对象暴露了多个方法，用于与 HTTP 服务器交互。要直接访问库实例（例如 Express 实例），请调用 `getInstance()` 方法：
+适配器对象暴露了多个方法，用于与 HTTP 服务器交互。要直接访问库实例（例如 Express 实例，或 Node 适配器上的 `NodeRouter` 请求监听器），请调用 `getInstance()` 方法：
 
 ```typescript
 const instance = httpAdapter.getInstance();
