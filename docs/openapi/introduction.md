@@ -1,9 +1,9 @@
 <!-- 此文件从 content/openapi/introduction.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:59:14.878Z -->
+<!-- 生成时间: 2026-12-05T10:31:02.356Z -->
 <!-- 源文件: content/openapi/introduction.md -->
-<!-- 源哈希: 05f6cbe16459939dc7bc9c4adc3d508c -->
+<!-- 源哈希: 1aac9a63751cc39304b50f868ac26896 -->
 
-### 简介
+### 介绍
 
 [OpenAPI](https://swagger.io/specification/) 规范是描述 RESTful API 的语言无关的定义格式。Nest 提供了一个专用的 [module](https://github.com/nestjs/swagger)，它能从代码中的 装饰器 生成此类规范。
 
@@ -16,7 +16,7 @@ $ npm install --save @nestjs/swagger
 
 ```
 
-> 警告 **警告** 如果您使用 Fastify，也请安装 `@fastify/static`：
+> 警告 **Warning** 如果您使用 Fastify，还需安装 `@fastify/static`：
 >
 > ```bash
 > $ npm install --save @fastify/static
@@ -49,15 +49,15 @@ await bootstrap();
 
 ```
 
-> 信息 **提示** 将 `SwaggerModule.createDocument()` 包装在工厂函数中，会延迟文档生成直到首次请求文档，从而节省初始化时间。生成的文档是一个符合 [OpenAPI Document](https://swagger.io/specification/#openapi-document) 规范的可序列化对象。您不一定需要通过 HTTP 提供它，也可以将其保存为 JSON 或 YAML 文件并在其他地方使用。
+> 信息 **Hint** 将 `SwaggerModule.createDocument()` 包装在工厂函数中，会延迟文档生成直到首次请求文档时，从而节省初始化时间。生成的文档是一个符合 [OpenAPI Document](https://swagger.io/specification/#openapi-document) 规范的可序列化对象。您不一定需要通过 HTTP 提供它，也可以将其保存为 JSON 或 YAML 文件并在其他地方使用。
 
-> 警告 **警告** 如果您急切地调用 `createDocument()`（而不是像上面所示的工厂函数），请确保 `app.enableVersioning()` 先运行。否则，生成的 `paths` 将缺少版本前缀。工厂模式不受影响，因为文档直到首次请求时才构建。
+> 警告 **Warning** 如果您急切地调用 `createDocument()`（而不是像上面所示的工厂函数），请确保 `app.enableVersioning()` 先运行。否则，生成的 `paths` 会缺少版本前缀。工厂模式不受影响，因为文档直到首次请求时才构建。
 
-`DocumentBuilder` 结构化了一个符合 OpenAPI 规范的基础文档。其方法允许您设置标题、描述和版本等属性。要创建完整的文档（定义所有 HTTP 路由），请使用 `SwaggerModule` 类的 `createDocument()` 方法。它接受两个参数：一个应用程序实例和由 `DocumentBuilder#build()` 返回的基础文档配置。一个可选的第三个参数，类型为 `SwaggerDocumentOptions`，在 [document options](/openapi/introduction#文档选项) 部分介绍。
+`DocumentBuilder` 结构化了一个符合 OpenAPI 规范的基础文档。其方法允许您设置标题、描述和版本等属性。要创建完整的文档（定义所有 HTTP 路由），请使用 `SwaggerModule` 类的 `createDocument()` 方法。它接受两个参数：一个应用程序实例和由 `DocumentBuilder#build()` 返回的基础文档配置。可选的第三个参数类型为 `SwaggerDocumentOptions`，详见 [document options](/openapi/introduction#文档选项) 部分。
 
 接下来，调用 `setup()` 方法。它接受：
 
-1. 要挂载 Swagger UI 的路径
+1. 挂载 Swagger UI 的路径
 2. 一个应用程序实例
 3. 文档对象，或返回该对象的工厂函数（如上所示）
 4. 一个可选的配置对象（参见 [setup options](/openapi/introduction#设置选项)）
@@ -75,7 +75,7 @@ $ npm run start
 
 `SwaggerModule` 会自动反映您的所有端点。
 
-> 信息 **提示** 要生成和下载 Swagger JSON 文件，请导航到 `http://localhost:3000/api-json`（假设您的 Swagger 文档在 `http://localhost:3000/api` 下可用）。
+> 信息 **Hint** 要生成和下载 Swagger JSON 文件，请导航到 `http://localhost:3000/api-json`（假设您的 Swagger 文档在 `http://localhost:3000/api` 下可用）。
 > 您也可以使用 `setup()` 方法的 `jsonDocumentUrl` 选项将其暴露在您选择的路由上：
 >
 > ```typescript
@@ -87,7 +87,7 @@ $ npm run start
 >
 > 这将其暴露在 `http://localhost:3000/swagger/json`。
 
-> 警告 **警告** `setup()` 在 `/api` 处提供 Swagger UI，文档在 `/api-json` 和 `/api-yaml`（或您使用 `jsonDocumentUrl` 和 `yamlDocumentUrl` 设置的路径）处提供，对任何可以访问应用程序的人都有效，在所有环境中都是如此。[Guards](/overview/guards) 不对这些路由运行，因此全局 守卫 不会保护它们；在使用 Express 和 Node 适配器时，只有在调用 `setup()` 之前注册时，[middleware](/overview/middlewares) 才会对它们运行。仅在非生产环境中注册 `setup()`，或者在所有三个路径前放置您自己的中间件，因为仅有 `app.use('/api', ...)` 会使另外两个路径开放：
+> 警告 **Warning** `setup()` 在 `/api` 提供 Swagger UI，在 `/api-json` 和 `/api-yaml`（或您使用 `jsonDocumentUrl` 和 `yamlDocumentUrl` 设置的路径）提供文档，对任何可以访问应用程序的人，在所有环境中都是如此。[Guards](/overview/guards) 不会为这些路由运行，因此全局 守卫 不会保护它们；在使用 Express 和 Node 适配器时，只有在调用 `setup()` 之前注册时，[middleware](/overview/middlewares) 才会对它们运行。仅在非生产环境中注册 `setup()`，或者在所有三个路径前放置您自己的中间件，因为仅有 `app.use('/api', ...)` 会使另外两个路径开放：
 >
 > ```typescript
 > if (process.env.NODE_ENV !== 'production') {
@@ -95,9 +95,9 @@ $ npm run start
 > }
 > ```
 
-> 信息 **提示** Swagger UI 与 Nest 内置 [security headers](/security/helmet) 的默认 [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) 配合使用。如果您通过 `customJs`/`customJsStr` 添加脚本，或者在本地开发外部通过纯 HTTP 提供 Swagger UI，请参阅 [Swagger UI and GraphQL IDEs](/security/helmet#swagger-ui-and-graphql-ides) 以了解调整的指令。
+> 信息 **Hint** Swagger UI 与 Nest 内置 [security headers](/security/helmet) 的默认 [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) 配合使用。如果您通过 `customJs`/`customJsStr` 添加脚本，或在本地开发外部通过纯 HTTP 提供 Swagger UI，请参阅 [Swagger UI and GraphQL IDEs](/security/helmet#swagger-ui-and-graphql-ides) 查看调整指令。
 
-> 警告 **警告** 如果您直接使用 Fastify 注册 `helmet`，其 [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) 可能会阻止 Swagger UI。要解决此冲突，请按如下方式配置 CSP：
+> 警告 **Warning** 如果您直接使用 Fastify 注册 `helmet`，其 [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) 可能会阻止 Swagger UI。要解决此冲突，请按如下方式配置 CSP：
 >
 > ```typescript
 > app.register(helmet, {
@@ -241,7 +241,7 @@ export class CatsController {
 
 ```
 
-Swagger 模块会拾取这些模式，并将其转换为生成的文档中的请求体和参数。
+Swagger 模块会拾取这些模式，并将其转换为生成文档中的请求体和参数。
 
 ##### 无需配置的库
 
@@ -259,7 +259,7 @@ standardSchemaConverter?: (
 
 ```
 
-Nest 在尝试原生转换之前调用转换器。返回 `undefined` 告诉 Nest 该转换器不处理此模式，因此 Nest 会回退到上述原生转换。这使得一个转换器可以安全地支持多个库。
+Nest 在尝试原生转换之前调用转换器。返回 `undefined` 告诉 Nest 转换器不处理此模式，因此 Nest 会回退到上述原生转换。这使得一个转换器可以安全地支持多个库。
 
 对于 **Zod**，您可以使用 [zod-openapi](https://github.com/samchungy/zod-openapi)：
 
@@ -313,7 +313,7 @@ const documentOptions: SwaggerDocumentOptions = {
 
 ##### 同时支持多个库
 
-因为转换器接收的模式是 `unknown`，所以您可以根据模式的 vendor 进行分支，从而在同一个应用程序中支持多个库。每个 Standard Schema 都在 `~standard.vendor` 暴露其 vendor：
+由于转换器接收的模式是 `unknown`，您可以根据模式的厂商进行分支，从而在同一个应用程序中支持多个库。每个标准模式都会在 `~standard.vendor` 暴露其厂商：
 
 ```typescript title="main.ts"
 import { SwaggerDocumentOptions } from '@nestjs/swagger';
@@ -355,9 +355,9 @@ const documentOptions: SwaggerDocumentOptions = {
 
 ```
 
-> warning **警告** 调用特定于库的转换器之前，务必先按 vendor 缩小范围。将 Valibot 模式传递给 `createSchema()`（反之亦然）会在文档生成时抛出错误，而不是优雅地失败。
+> warning **警告** 调用特定于库的转换器之前，务必先按厂商进行缩小。将 Valibot 模式传递给 `createSchema()`（反之亦然）会在文档生成时抛出错误，而不是优雅地失败。
 
-> info **提示** 当您的模式执行转换时，`schemaType` 很重要：`input` 形状是客户端发送的，而 `output` 形状是您的处理器在解析后接收到的。Nest 会请求适合正在记录位置的变体，因此请将值直接传递给您的转换器，而不是硬编码一个。
+> info **提示** 当您的模式执行转换时，`schemaType` 很重要：`input` 形状是客户端发送的，而 `output` 形状是您的处理器在解析后接收到的。Nest 会请求适合正在被文档化的位置的变体，因此请将值直接传递给您的转换器，而不是硬编码一个。
 
 #### 设置选项
 
