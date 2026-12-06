@@ -1,11 +1,11 @@
 <!-- 此文件从 content/fundamentals/circular-dependency.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:34:49.170Z -->
+<!-- 生成时间: 2026-12-06T10:12:40.814Z -->
 <!-- 源文件: content/fundamentals/circular-dependency.md -->
-<!-- 源哈希: 0843af483de0b7b78bbfee1a121b010c -->
+<!-- 源哈希: ea1739e4087737b10b2eabae2138be48 -->
 
 ### 循环依赖
 
-当两个类相互依赖时，就会发生循环依赖。例如，类 A 需要类 B，而类 B 也需要类 A。在 Nest 中，循环依赖可能发生在模块之间以及提供者之间。
+当两个类相互依赖时，就会发生循环依赖。例如，类 A 需要类 B，而类 B 也需要类 A。在 Nest 中，循环依赖可能发生在模块之间和提供者之间。
 
 尽可能避免循环依赖，但并非总能做到。在这种情况下，Nest 允许你通过两种方式解决提供者之间的循环依赖：使用**前向引用**，或者使用 **ModuleRef** 类从依赖注入容器中检索提供者实例。本章描述了这两种技术，以及如何解决模块之间的循环依赖。
 
@@ -13,7 +13,7 @@
 
 #### 前向引用
 
-使用 `forwardRef()` 实用函数创建的**前向引用**允许 Nest 引用尚未定义的类。例如，如果 `CatsService` 和 `CommonService` 相互依赖，关系的两侧都可以使用 `@Inject()` 和 `forwardRef()` 实用函数来解决循环依赖。否则，Nest 不会实例化它们，因为所有必要的元数据都不可用。这是一个示例：
+使用 `forwardRef()` 实用函数创建的**前向引用**允许 Nest 引用尚未定义的类。例如，如果 `CatsService` 和 `CommonService` 相互依赖，关系的两侧都可以使用 `@Inject()` 和 `forwardRef()` 实用函数来解决循环依赖。否则，Nest 不会实例化它们，因为不会所有必需的元数据都可用。这是一个示例：
 
 ```typescript title="cats.service.ts"
 @Injectable()
@@ -41,11 +41,13 @@ export class CommonService {
 
 ```
 
-> warning **警告** 实例化顺序是不确定的。请确保你的代码不依赖于哪个构造函数先被调用。依赖于具有 `Scope.REQUEST` 的提供者的循环依赖可能导致未定义的依赖。有关更多信息，请参阅 [this GitHub issue on request-scoped circular dependencies](https://github.com/nestjs/nest/issues/5778)。
+> warning **警告** 实例化顺序是不确定的。请确保您的代码不依赖于哪个构造函数先被调用。依赖于具有 `Scope.REQUEST` 的提供者的循环依赖可能导致未定义的依赖。有关更多信息，请参阅 [this GitHub issue on request-scoped circular dependencies](https://github.com/nestjs/nest/issues/5778)。
+
+> warning **警告** 具有 `forwardRef()` 构造函数依赖的类不会作为其构造函数运行时的对象被注入。Nest 会注入一个在构造函数运行前创建的占位符，并将构造函数设置的属性复制到该占位符上。因此，该类无法使用 `#private` 字段，并且在构造函数中捕获的 `this`（例如，在事件监听器或定时器中）引用的是应用程序其余部分从未接收到的对象。即使 `forwardRef()` 仅用于规避导入顺序，这也适用。循环依赖具有此类怪癖，而且总体上是一种不良实践，因此应重构代码以消除循环。
 
 #### ModuleRef 类替代方案
 
-替代 `forwardRef()` 的方法是重构代码，并使用 `ModuleRef` 类在（否则）循环关系的一侧检索提供者。在 [module reference](/fundamentals/module-reference) 章了解有关 `ModuleRef` 实用类的更多信息。
+替代 `forwardRef()` 的方法是重构代码，并使用 `ModuleRef` 类在（否则）循环关系的一侧检索提供者。在 [module reference](/fundamentals/module-reference) 章中了解有关 `ModuleRef` 实用类的更多信息。
 
 #### 模块前向引用
 

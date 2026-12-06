@@ -1,13 +1,13 @@
 <!-- 此文件从 content/http/versioning.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:59:48.522Z -->
+<!-- 生成时间: 2026-12-06T10:17:03.879Z -->
 <!-- 源文件: content/http/versioning.md -->
-<!-- 源哈希: 748d44fedffae13cf53074f7c115b858 -->
+<!-- 源哈希: b7e03c8839dd4f93102e8e579c75fee5 -->
 
 ### 版本控制
 
 > info **提示** 本章仅适用于基于 HTTP 的应用程序。
 
-版本控制允许您在同一应用程序中运行 **不同版本** 的控制器或单个路由。应用程序变化频繁，您通常需要在支持应用程序先前版本的同时引入破坏性变更。
+版本控制允许您在同一应用程序中运行**不同版本**的控制器或单个路由。应用程序变化频繁，您通常需要在支持应用程序先前版本的同时引入破坏性变更。
 
 Nest 支持四种版本控制类型：
 
@@ -56,7 +56,7 @@ await app.listen(process.env.PORT ?? 3000);
 
 Header 版本控制使用自定义的、用户指定的请求头，其值指定了请求应使用的版本。
 
-要为应用程序启用 **Header 版本控制**，请执行以下操作：
+要为应用程序启用**Header 版本控制**，请执行以下操作：
 
 ```typescript title="main.ts"
 const app = await NestFactory.create(AppModule);
@@ -78,7 +78,7 @@ Media Type 版本控制使用请求的 `Accept` 头来指定版本。
 
 在 `Accept` 头中，版本与媒体类型用分号（`;`）分隔，后面跟着一个表示请求应使用版本的键值对，例如 `Accept: application/json;v=2`。键被视为版本的前缀，因此 `key` 属性必须包含键和分隔符。
 
-要为应用程序启用 **Media Type 版本控制**，请执行以下操作：
+要为应用程序启用**Media Type 版本控制**，请执行以下操作：
 
 ```typescript title="main.ts"
 const app = await NestFactory.create(AppModule);
@@ -98,17 +98,17 @@ await app.listen(process.env.PORT ?? 3000);
 
 自定义版本控制使用请求的任何方面来指定版本（或多个版本）。Nest 使用一个 `extractor` 函数来分析传入的请求，该函数返回一个字符串或字符串数组。
 
-如果请求者提供了多个版本，提取器函数可以返回一个从最高版本到最低版本的排序字符串数组。版本按从最高到最低的顺序与路由匹配。
+如果请求者提供了多个版本，提取器函数可以返回一个从最高版本到最低版本的字符串数组。版本按从最高到最低的顺序与路由进行匹配。
 
-如果 `extractor` 返回空字符串或空数组，则不匹配任何版本化路由，因此对其中一个请求会收到 `404` 响应状态。[`VERSION_NEUTRAL`](/http/versioning#version-neutral) 路由仍然匹配，当未设置任何 [global default version](/http/versioning#global-default-version) 时，未指定版本的路由也会匹配。
+如果 `extractor` 返回空字符串或空数组，则不匹配任何版本化路由，因此对其中一个请求会收到 `404` 响应状态。[`VERSION_NEUTRAL`](/http/versioning#version-neutral) 路由仍然匹配，没有设置 [global default version](/http/versioning#global-default-version) 时，不指定版本的路由也匹配。
 
-例如，如果传入请求指定支持版本 `1`、`2` 和 `3`，则 `extractor` **必须** 返回 `['3', '2', '1']`。这确保了首先选择最高可能的路由版本。
+例如，如果传入的请求指定支持版本 `1`、`2` 和 `3`，则 `extractor` **必须** 返回 `['3', '2', '1']`。这确保了首先选择最高可能的路由版本。
 
 如果提取了版本 `['3', '2', '1']`，但路由仅存在于版本 `2` 和 `1`，则选择匹配版本 `2` 的路由（忽略版本 `3`）。
 
-> warning **注意** 使用 Express 适配器时，请使您的 `extractor` 返回单个版本（一个字符串或包含一个元素的数组）。由于适配器的设计限制，从多元素数组中选择最高匹配版本**不可靠**。如果需要此行为，请使用支持单版本和最高匹配版本选择的 Fastify 适配器。
+> warning **注意** 使用 Express 和 Node 适配器时，请使您的 `extractor` 返回单个版本（一个字符串或包含一个元素的数组）。从多元素数组中选择最高匹配版本**不一定可靠**，因为共享路径的路由会按注册顺序尝试。如果需要这种行为，请使用 Fastify 适配器，它同时支持单版本和最高匹配版本选择。
 
-要为应用程序启用 **自定义版本控制**，请创建一个 `extractor` 函数并将其传递给 `enableVersioning()`：
+要为应用程序启用**自定义版本控制**，请创建一个 `extractor` 函数并将其传递给 `enableVersioning()`：
 
 ```typescript title="main.ts"
 // Example extractor that pulls out a list of versions from a custom header and turns it into a sorted array.
@@ -133,7 +133,7 @@ await app.listen(process.env.PORT ?? 3000);
 
 版本控制允许您对控制器和单个路由进行版本控制，还允许某些资源选择不进行版本控制。无论应用程序使用哪种版本控制类型，用法都是相同的。
 
-> warning **注意** 如果应用程序启用了版本控制，但控制器或路由未指定版本（且未设置任何 [global default version](/http/versioning#global-default-version)），则该控制器或路由表现得像一个 [`VERSION_NEUTRAL`](/http/versioning#version-neutral) 路由。在使用 URI 版本控制时，它仅在其路径上（不带版本）提供服务（`/cats`，而 `/v1/cats` 收到 `404` 响应状态）。在使用其他版本控制类型时，它提供请求中包含的任何版本，或不提供。包含没有对应控制器或路由的版本请求会收到 `404` 响应状态，当仅匹配版本化控制器或路由的路径时，没有版本的请求也会如此。
+> warning **注意** 如果应用程序启用了版本控制，但控制器或路由未指定版本（且未设置 [global default version](/http/versioning#global-default-version)），则该控制器或路由表现得像一个 [`VERSION_NEUTRAL`](/http/versioning#version-neutral) 路由。在使用 URI 版本控制时，它仅在其路径上（不带版本）提供服务（`/cats`，而 `/v1/cats` 收到 `404` 响应状态）。在使用其他版本控制类型时，它提供请求中包含的任何版本，或不提供。包含没有对应控制器或路由的版本请求会收到 `404` 响应状态，当仅匹配其路径的版本化控制器或路由时，没有版本的请求也是如此。
 
 #### 控制器版本
 
@@ -205,7 +205,7 @@ export class CatsController {
 
 > warning **注意** 使用 URI 版本控制时，`VERSION_NEUTRAL` 资源在其 URI 中不包含版本。
 
-要添加一个版本中立的控制器或路由，请执行以下操作：
+要添加一个版本中性的控制器或路由，请执行以下操作：
 
 ```typescript title="cats.controller.ts"
 import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
@@ -222,11 +222,11 @@ export class CatsController {
 
 ```
 
-> warning **注意** 在任何指定了版本的控制器或路由之后注册版本中立的控制器或路由，或者在没有设置 [global default version](/http/versioning#global-default-version) 时不指定版本的控制器或路由：将其放在模块的 `controllers` 数组的后面、在同一控制器中在它们下面声明，或放在注册在该模块之后的模块中。模块自身的控制器在它导入的模块之前注册，导入模块的顺序遵循 `imports` 数组。在使用 Express 适配器和除 URI 版本控制外的任何版本控制类型时，共享路径的路由会按注册顺序尝试，因此首先注册的版本中立路由也会接收本应发送给有版本路由的请求。
+> warning **注意** 在任何具有路径共享的已版本化控制器或路由之后，注册一个版本中性的控制器或路由，或者一个未指定版本的控制器或路由（当未设置 [global default version](/http/versioning#global-default-version) 时）：将其放在模块的 `controllers` 数组的后面、在同一控制器中在它们下面声明，或将其放在注册在该模块之后的模块中。一个模块自身的控制器在它导入的模块之前注册，导入的模块按 `imports` 数组的顺序注册。使用 Express 和 Node 适配器以及除 URI 版本控制以外的任何版本类型时，共享路径的路由会按注册顺序尝试，因此首先注册的版本中性路由也会接收到原本为已版本化路由准备的请求。
 
 #### 全局默认版本
 
-如果您不希望为每个控制器或单个路由提供版本，或者您希望特定版本作为未指定版本的每个控制器或路由的默认值，请按如下方式设置 `defaultVersion`：
+如果您不想为每个控制器或单个路由提供版本，或者您希望特定版本作为所有未指定版本的控制器或路由的默认值，请按如下方式设置 `defaultVersion`：
 
 ```typescript title="main.ts"
 app.enableVersioning({
@@ -261,6 +261,6 @@ export class AppModule implements NestModule {
 
 ```
 
-在使用 URI 版本控制时，上述代码仅将 `LoggerMiddleware` 应用于 `/cats` 端点的版本 `'2'`，因为每个版本都在其自己的路径上提供服务。
+使用 URI 版本控制，上述代码仅将 `LoggerMiddleware` 应用于 `/cats` 端点的版本 `'2'`，因为每个版本都在其自己的路径上提供服务。
 
-> warning **注意** 使用 Header、Media Type 或自定义版本控制时，端点的所有版本共享一个路径，因此中间件会为所有版本的 `/cats` 的请求运行。要使用这些版本控制类型为单个版本运行代码，请在该版本的控制器或路由处理程序上使用守卫或拦截器。
+> warning **注意** 使用 Header、Media Type 或自定义版本控制时，端点的所有版本共享一个路径，因此中间件会为对 `/cats` 的所有版本请求运行。要使用这些版本控制类型为单个版本运行代码，请在该版本的控制器或路由处理程序上使用守卫或拦截器。
