@@ -1,13 +1,13 @@
 <!-- 此文件从 content/faq/raw-body.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T23:12:50.834Z -->
+<!-- 生成时间: 2026-12-06T10:17:12.558Z -->
 <!-- 源文件: content/faq/raw-body.md -->
-<!-- 源哈希: c9232d2306545c851b8aa406e8a9949e -->
+<!-- 源哈希: 47b3d550fcf4476f981168773d77f763 -->
 
 ### 原始请求体
 
 访问原始请求体最常见的原因之一是 webhook 签名验证。验证 webhook 签名通常需要未解析的请求体来计算 HMAC 哈希。
 
-> warning **警告** 此功能仅在启用了内置全局请求体解析中间件时有效，即创建应用程序时不得传入 `bodyParser: false`。
+> warning **警告** 此功能仅在启用了内置全局请求体解析中间件时才有效，即创建应用程序时不得传入 `bodyParser: false`。
 
 #### 与 Express 配合使用
 
@@ -26,7 +26,7 @@ await app.listen(process.env.PORT ?? 3000);
 
 ```
 
-要在控制器中访问原始请求体，请使用带有 `RawBodyRequest` 便利接口的请求类型，该接口暴露了 `rawBody` 字段：
+要在控制器中访问原始请求体，请使用带有 `RawBodyRequest` 方便接口的请求类型，该接口暴露了 `rawBody` 字段：
 
 ```typescript
 import { Controller, Post, type RawBodyRequest, Req } from '@nestjs/common';
@@ -53,7 +53,7 @@ app.useBodyParser('text');
 
 ```
 
-> warning **警告** 确保向 `NestFactory.create()` 调用传入正确的应用程序类型。对于 Express 应用程序，正确类型是 `NestExpressApplication`；否则将找不到 `useBodyParser()` 方法。
+> warning **警告** 确保向 `NestFactory.create()` 调用传入正确的应用程序类型。对于 Express 应用程序，正确的类型是 `NestExpressApplication`；否则将找不到 `useBodyParser()` 方法。
 
 #### 请求体解析器大小限制
 
@@ -90,7 +90,7 @@ await app.listen(process.env.PORT ?? 3000);
 
 ```
 
-要在控制器中访问原始请求体，请使用带有 `RawBodyRequest` 便利接口的请求类型，该接口暴露了 `rawBody` 字段：
+要在控制器中访问原始请求体，请使用带有 `RawBodyRequest` 方便接口的请求类型，该接口暴露了 `rawBody` 字段：
 
 ```typescript
 import { Controller, Post, type RawBodyRequest, Req } from '@nestjs/common';
@@ -117,7 +117,7 @@ app.useBodyParser('text/plain');
 
 ```
 
-> warning **警告** 确保向 `NestFactory.create()` 调用传入正确的应用程序类型。对于 Fastify 应用程序，正确类型是 `NestFastifyApplication`；否则将找不到 `useBodyParser()` 方法。
+> warning **警告** 确保向 `NestFactory.create()` 调用传入正确的应用程序类型。对于 Fastify 应用程序，正确的类型是 `NestFastifyApplication`；否则将找不到 `useBodyParser()` 方法。
 
 #### 请求体解析器大小限制
 
@@ -130,3 +130,7 @@ app.useBodyParser('application/json', { bodyLimit });
 ```
 
 `useBodyParser()` 方法会尊重应用程序选项中传入的 `rawBody` 选项。
+
+#### 与 Node 适配器配合使用
+
+`NodeAdapter` 的工作方式与 Express 描述的一致：使用 `NestNodeApplication` 类型传入 `rawBody: true`，将请求类型化为 `RawBodyRequest<NodeRequest>`（`NodeRequest` 从 `@nestjs/platform-node` 导出），并使用相同的参数调用 `useBodyParser()`。
