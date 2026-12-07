@@ -1,15 +1,15 @@
 <!-- 此文件从 content/security/authentication.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:44:08.374Z -->
+<!-- 生成时间: 2026-12-07T11:27:40.623Z -->
 <!-- 源文件: content/security/authentication.md -->
-<!-- 源哈希: 376209150d7760f905de738b59e0b3ba -->
+<!-- 源哈希: ce2b4f9eadaf9ed5c044514807f03aaa -->
 
 ### 认证
 
-`@nestjs/authentication` 用于用户登录，并告知您的应用程序其他部分用户的身份。它注册一个全局守卫，提供装饰器和一个可注入的上下文来读取当前用户，并提供每个登录流程所需的组件：服务器端会话、密码哈希、电子邮件验证和密码重置链接、TOTP 双因素认证、魔术链接、OpenID Connect、访问和刷新令牌以及 API 密钥。所有这些都基于 Node.js 内置功能构建，并通过您针对文档化接口编写的存储在您的数据库中保持状态，并使用包的测试进行检查。您编写的是只有您的应用程序才知道的内容：如何加载用户、哪些路由是公开的以及您登录流程的端点。
+`@nestjs/authentication` 用于用户登录，并告知您的应用程序其他部分用户的身份。它注册一个全局守卫，提供装饰器和一个可注入的执行上下文来读取当前用户，并提供每个登录流程所需的组件：服务器端会话、密码哈希、电子邮件验证和密码重置链接、TOTP 双因素认证、魔术链接、OpenID Connect、访问和刷新令牌以及 API 密钥。所有这些都基于 Node.js 内置功能构建，并通过您针对文档化接口编写的存储在您的数据库中保持状态，可以使用包的测试来验证。您编写的是只有您的应用程序才知道的内容：如何加载用户、哪些路由是公开的以及登录流程的端点。
 
 > info **提示** 要构建一个基于令牌登录的完整 API，从空项目到生产环境，请遵循 [Build a REST API with JWT authentication in Node.js](/tutorials/rest-api-jwt-authentication)。
 
-在本教程中，您将为在线猫粮和用品商店的 API 添加登录功能。到最后，它将实现：
+在本教程中，您将为在线猫粮和用品商店的 API 添加登录功能。到最后，它将实现以下功能：
 
 - 使用密码、Google 或通过电子邮件发送的链接登录客户，并使用会话 Cookie 使 Web 应用程序保持登录状态。
 - 确认客户的电子邮件地址，并允许他们重置忘记的密码。
@@ -20,7 +20,7 @@
 - 将会话、令牌和待处理链接保存在 PostgreSQL 中，通过 Drizzle（或 TypeORM）。
 - 允许合作伙伴系统和客户脚本使用客户创建和撤销的密钥调用 API。
 
-您将构建的端点及其添加每个端点的部分如下：
+您将构建以下端点，以及添加每个端点的部分：
 
 | 端点 | 部分 |
 | --- | --- |
@@ -31,7 +31,10 @@
 | `POST /auth/token`, `POST /auth/token/refresh` | [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app) |
 | `POST /auth/mfa/enroll`, `POST /auth/mfa/replace`, `POST /auth/mfa/confirm`, `POST /auth/mfa/verify`, `PATCH /me/email` | [Add two-factor authentication](/security/authentication#add-two-factor-authentication) |
 | `GET /auth/oidc/google/login`, `GET /auth/oidc/google/callback` | [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google) |
+| `POST /auth/passkeys/registration/options`, `POST /auth/passkeys/registration`, `POST /auth/passkeys/authentication/options`, `POST /auth/passkeys/authentication`, `GET /auth/passkeys`, `DELETE /auth/passkeys/:id` | [Add passkey sign-in](/security/authentication#add-passkey-sign-in) |
 | `POST /auth/magic-link`, `POST /auth/magic-link/consume` | [Add magic-link sign-in](/security/authentication#add-magic-link-sign-in) |
+| `POST /auth/magic-link/code`, `POST /auth/token/code` | [Add a sign-in code to the magic-link email](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) |
+| `POST /auth/magic-link/hand-off`, `POST /auth/token/handoff` | [Hand a magic link to the mobile app](/security/authentication#hand-a-magic-link-to-the-mobile-app) |
 | `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sign-out`, `POST /auth/sign-out-everywhere`, `POST /auth/token/revoke` | [Let customers manage their sessions](/security/authentication#let-customers-manage-their-sessions) |
 | `POST /auth/api-keys`, `GET /auth/api-keys`, `DELETE /auth/api-keys/:id` | [Issue API keys to partners](/security/authentication#issue-api-keys-to-partners) |
 
@@ -44,7 +47,7 @@ $ npm i --save @nestjs/authentication
 
 ```
 
-请求体使用您的应用程序已使用的任何方式进行验证。本页面上的每个 DTO 都出现两次：一次是带有装饰器的类，一次是 Zod 模式，因此请选择您已有的风格并跳过另一个列表。
+请求体使用您的应用程序已有的任何方式进行验证。本页面上的每个 DTO 都出现两次：一次是带有装饰器的类，一次是 Zod 模式，因此请选择您已有的风格并跳过另一个列表。
 
 本教程将用户保存在内存中，在一个 `UsersRepository` 类后面。用 Prisma、Drizzle、TypeORM 或您的应用程序使用的任何内容替换其方法体；其余代码只看到纯 `User` 对象。认证状态（会话、令牌、身份验证器、待处理链接）在 [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database) 中移动到 PostgreSQL。
 
@@ -57,7 +60,7 @@ $ npm run start:dev -- --env-file .env
 
 #### 注册认证模块
 
-该包从不读取您的用户表。它要求您的代码根据 ID 提供用户，而您的代码决定了什么是用户。这是存储中的用户。`emailVerified` 记录客户是否证明拥有该地址；电子邮件验证设置它，而下订单、Google 登录和魔术链接都依赖于此：
+该包从不读取您的用户表。它要求您的代码根据 ID 获取用户，而您的代码决定了什么是用户。这是存储中的用户。`emailVerified` 记录客户是否证明拥有该地址；电子邮件验证设置它，而下订单、Google 登录和魔术链接都依赖于此：
 
 ```typescript title="src/users/user.ts"
 export type Role = 'customer' | 'staff' | 'admin';
@@ -72,7 +75,7 @@ export interface User {
 
 ```
 
-仓储将密码哈希保密。它返回的所有内容都是一个没有哈希的 `User`，因此用户可以从路由返回或写入日志而不会泄露哈希：
+仓储将密码哈希保密。它返回的所有内容都是一个不包含哈希的 `User`，因此用户可以从路由返回或写入日志而不会泄露哈希：
 
 ```typescript title="src/users/users.repository.ts"
 import { randomUUID } from 'node:crypto';
@@ -157,7 +160,7 @@ export class UsersModule {}
 
 ```
 
-接下来是**凭证提供者**。一个提供者查看传入的请求，并返回请求证明的用户，或者当请求不包含它理解的凭证时返回 `null`。`SessionCookieProvider` 读取会话 Cookie，加载会话，并将其传递给您的 `validate()` 方法，该方法加载用户：
+接下来是**凭证提供者**。一个提供者查看传入的请求，并返回请求证明的用户，或者当请求不包含它能理解的凭证时返回 `null`。`SessionCookieProvider` 读取会话 Cookie，加载会话，并将其传递给您的 `validate()` 方法，该方法加载用户：
 
 ```typescript title="src/auth/session-auth.provider.ts"
 import { Injectable } from '@nestjs/common';
@@ -185,7 +188,7 @@ export class SessionAuth extends SessionCookieProvider<User> {
 
 ```
 
-提供者是普通的 `@Injectable()` 类，因此它们注入所需的任何内容，并注册自身：构造函数将 `this` 传递给 `AuthenticationRegistry`，即包提供的提供者列表，守卫会查询此列表。基类通过基于属性的注入接收 `SessionService`，这就是构造函数只列出 `UsersRepository` 和注册表的原因。由于 `validate()` 在每个已认证的请求上运行，被删除的用户会立即失去访问权限，而不是在会话过期时。当用户与会话位于同一数据库中时，存储可以在同一查询中读取用户并将其作为 `session.extra` 传递给 `validate()`，因此一个请求只需一次读取而不是两次；[Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database) 展示了如何实现。
+提供者是普通的 `@Injectable()` 类，因此它们注入所需的任何内容，并注册自身：构造函数将 `this` 传递给 `AuthenticationRegistry`（包的提供者列表），守卫会查询此列表。基类通过基于属性的注入接收 `SessionService`，这就是构造函数只列出 `UsersRepository` 和注册表的原因。由于 `validate()` 在每个已认证的请求上运行，被删除的用户会立即失去访问权限，而不是在会话过期时。当用户与会话在同一数据库中存在时，存储可以在同一查询中读取用户并将其作为 `session.extra` 传递给 `validate()`，因此一个请求只需一次读取而不是两次；[Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database) 展示了如何实现。
 
 在您自己的模块中提供它。`AuthModule` 将在 `src/auth` 下包含本教程添加的所有内容：
 
@@ -226,7 +229,7 @@ export class AppModule {}
 
 ```
 
-`forRoot()` 只接受值：生命周期、密钥、客户端 ID 以及电子邮件链接的页面。选项中不包含任何类。凭证提供者、后续部分添加的处理程序以及 [database store](/security/authentication#keep-sessions-and-tokens-in-your-database) 都是您自己模块的提供者，每个都从其构造函数注册自身，因此它与它注入的内容相邻，并且模块的选项保持纯数据。生命周期是毫秒，或诸如 `'15m'` 和 `'14d'` 这样的字符串，最长可达 100 年。`@nestjs/jwt` 计数的是秒，因此小于一分钟的数字生命周期会在启动时记录警告：`3600` 在此处是 3.6 秒，而不是一小时。
+`forRoot()` 只接受值：生命周期、密钥、客户端 ID 以及电子邮件链接到的页面。选项中不包含类。凭证提供者、后续部分添加的处理程序以及 [database store](/security/authentication#keep-sessions-and-tokens-in-your-database) 都是您自己模块的提供者，每个都从其构造函数注册自身，因此它与它注入的内容相邻，并且模块的选项保持纯数据。生命周期是毫秒，或诸如 `'15m'` 和 `'14d'` 这样的字符串，最长可达 100 年。`@nestjs/jwt` 计数的是秒，因此小于一分钟的数字生命周期会在启动时记录警告：`3600` 在这里是 3.6 秒，而不是一小时。
 
 在启动时，每个提供者的构造函数运行完毕后，注册表会锁定并记录它将尝试的链：
 
@@ -235,9 +238,9 @@ LOG [AuthenticationModule] AuthenticationRegistry: providers SessionAuth
 
 ```
 
-该模块还会注册一个全局守卫。从现在起，**每个路由都需要已登录用户**，而对其他任何人则返回 `401 Unauthorized`。如果您的应用程序已经有必须保持开放的路由，例如健康检查或产品目录，请使用 `@Public()` 进行标记，下一节将介绍此功能。
+该模块还会注册一个全局守卫。从现在起，**每个路由都需要已登录用户**，而对其他任何人则返回 `401 Unauthorized`。如果您的应用程序已经有必须保持开放的路由，例如健康检查或产品目录，请使用 `@Public()` 进行标记，下一节将介绍此项。
 
-> info **提示** 会话存储在内存中，直到提供者注册一个存储为止，如果将 `NODE_ENV` 设置为 `production`，模块将拒绝以这种方式启动。一个 [later section](/security/authentication#keep-sessions-and-tokens-in-your-database) 会将它们移动到您的数据库。
+> info **提示** 会话存储在内存中，直到提供者注册一个存储为止；如果将 `NODE_ENV` 设置为 `production`，模块将拒绝以这种方式启动。[later section](/security/authentication#keep-sessions-and-tokens-in-your-database) 将它们移动到您的数据库。
 
 #### 添加注册和登录
 
@@ -285,7 +288,7 @@ export type SignInDto = z.infer<typeof signInSchema>;
 
 ```
 
-`PasswordHasher` 使用 scrypt（在 libuv 线程池上，因此不阻塞事件循环）使用 OWASP 推荐的参数默认对密码进行哈希。一个服务封装了控制器所需的两个东西：
+`PasswordHasher` 使用 scrypt（在 libuv 线程池上，因此不会阻塞事件循环）使用 OWASP 推荐的参数默认对密码进行哈希。一个服务封装了控制器所需的两个东西：
 
 ```typescript title="src/auth/credentials.service.ts"
 import { ConflictException, Injectable } from '@nestjs/common';
@@ -328,11 +331,11 @@ export class CredentialsService {
 
 ```
 
-- `verify()` 没有存储的哈希会根据虚拟哈希检查密码。未知电子邮件和错误的密码耗时相同并产生相同的结果，因此两者都不会泄露哪些电子邮件有账户。
-- 密码使用 scrypt 从 `node:crypto` 进行哈希，使用 OWASP 推荐的参数（N=2^17, r=8, p=1：每个哈希约 128 MiB 内存），在 libuv 线程池上。这是一个内存密集型函数，bcrypt 不是，并且不需要原生依赖。每个哈希都会记录其生成时使用的参数（`$scrypt$ln=17,r=8,p=1$...`）。当您使用 `password` 选项提高成本时，`needsRehash()` 会告诉您需要升级哪些存储的哈希，而唯一可以执行此操作的时机是在用户登录时。在此之前，`verify()` 会将旧的、成本较低的哈希检查提升到新参数的工作量，因此仍然耗时与未知电子邮件相同。不能通过这种方式隐藏降低成本：使用成本更高的参数生成的哈希在升级之前需要更长时间进行检查。成本有一个上限，即 1 GiB 内存和默认工作量的 16 倍，因此当 `r` 为 8 时，`logN` 停止在 20。超出此范围的参数在启动时失败，并且使用这些参数创建的存储哈希永远无法验证。
+- `verify()`（无存储哈希）将密码与虚拟哈希进行比对。未知电子邮件和错误的密码耗时相同并产生相同的结果，因此两者都不会泄露哪些电子邮件有账户。
+- 密码使用 scrypt 从 `node:crypto` 进行哈希，使用 OWASP 推荐的参数（N=2^17, r=8, p=1：每个哈希约 128 MiB 内存），在 libuv 线程池上。这是一个内存密集型函数，bcrypt 不是，并且不需要原生依赖。每个哈希都会记录其生成时使用的参数（`$scrypt$ln=17,r=8,p=1$...`）。当您使用 `password` 选项提高成本时，`needsRehash()` 会告诉您需要升级哪些存储的哈希，而唯一可以执行此操作的时机是在用户登录时。在此之前，`verify()` 会将旧的、成本较低的哈希检查提升到新参数的工作量，因此仍然耗时与未知电子邮件相同。不能通过这种方式隐藏降低成本：使用成本更高的参数生成的哈希在升级前需要更长的时间进行检查。成本有一个上限，即 1 GiB 内存和默认工作量的 16 倍，因此当 `r` 为 8 时，`logN` 停止在 20。超出此范围的参数在启动时失败，并且使用这些参数创建的存储哈希永远无法验证。
 - `register()` 保持地址未验证状态。在注册表单中输入电子邮件并不能证明您拥有它。
 
-控制器将验证的密码转换为会话：
+控制器将已验证的密码转换为会话：
 
 ```typescript title="src/auth/auth.controller.ts"
 import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
@@ -369,15 +372,15 @@ export class AuthController {
 
 ```
 
-`@Public()` 在类上跳过了两个路由的认证。`SignInService.signIn()` 是第一个因子变为会话的唯一地方：此步骤在密码之后调用它，Google 和魔术链接步骤也会经过它。它创建会话，并在响应本身上设置会话 Cookie，无论是在 Express 还是 Fastify 上，因此控制器不需要 `@Req()` 也不需要 `@Res()`：
+`@Public()` 在类上跳过了两个路由的认证。`SignInService.signIn()` 是第一个因素变为会话的唯一地方：此步骤在密码之后调用它，Google 和魔术链接步骤也会经过它。它创建会话，并在响应本身上设置会话 Cookie，无论是在 Express 还是 Fastify 上，因此控制器不需要 `@Req()` 或 `@Res()`：
 
-- Cookie `__Host-sid` 包含一个随机的 256 位令牌，并且是 `HttpOnly`、`Secure` 和 `SameSite=Lax`。`__Host-` 前缀告诉浏览器仅从该主机接受它，因此另一个子域上的页面不能植入自己的会话 Cookie。只存储令牌的 SHA-256 哈希，因此泄露的会话存储无法被重放为 Cookie。
-- 它会删除该浏览器之前拥有的会话，这防御了会话固定攻击。
-- 它会拒绝来自其他网站页面的登录请求，返回 403。否则该页面可能会将客户的浏览器登录到攻击者选择的账户（登录 CSRF）。
+- Cookie `__Host-sid` 包含一个随机的 256 位令牌，它是 `HttpOnly`、`Secure` 和 `SameSite=Lax`。`__Host-` 前缀告诉浏览器仅从该主机接受它，因此另一个子域的页面不能植入自己的会话 Cookie。只存储令牌的 SHA-256 哈希，因此泄露的会话存储无法被重放为 Cookie。
+- 它删除了该浏览器之前的会话，这防御了会话固定攻击。
+- 它拒绝来自其他网站页面的登录请求，返回 403。否则该页面可能将客户的浏览器登录到攻击者选择的账户（登录 CSRF）。
 - `method` 会记录在审计跟踪中，该部分在 [managing sessions](/security/authentication#let-customers-manage-their-sessions) 中提到。
 - `mfaRequired` 在您 [add a second factor](/security/authentication#add-two-factor-authentication) 之前保持 `false`。
 
-使用 Zod 模式时，主体参数声明其模式而不是类：
+使用 Zod 模式时，请求体参数声明其模式而不是类：
 
 ```typescript title="src/auth/auth.controller.ts"
 import { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from './auth.schemas.js';
@@ -413,24 +416,24 @@ export class AuthModule {}
 
 ```
 
-> info **提示** DTO 仅由验证管道强制执行：全局绑定 `ValidationPipe`，作为 `APP_PIPE` 类型的 `AppModule` 提供者或在 `main.ts` 中使用 `useGlobalPipes()`。使用 Zod 模式时，以相同方式绑定 `StandardSchemaValidationPipe`：应用程序使用其中一个。[validation](/techniques/validation) 页面提供了每种选项。
+> info **提示** DTO 仅由验证管道强制执行：全局绑定 `ValidationPipe`，作为 `APP_PIPE` 的 `AppModule` 提供者或在 `main.ts` 中使用 `useGlobalPipes()`。使用 Zod 模式时，以相同方式绑定 `StandardSchemaValidationPipe`：应用程序使用其中一个。[validation](/techniques/validation) 页面提供了每种选项。
 
-> info **提示** Chrome、Firefox 和 curl 将 `http://localhost` 视为安全源，并接受来自该源的 `Secure` 和 `__Host-` Cookie，因此在开发过程中不需要 HTTPS。在另一个通过纯 HTTP 的主机上，例如局域网地址，请在 `session` 选项中将 `cookie.secure` 设置为 `false`；此时 Cookie 的名称为 `sid`。
+> info **提示** Chrome、Firefox 和 curl 将 `http://localhost` 视为安全源，并接受来自它的 `Secure` 和 `__Host-` Cookie，因此在开发期间不需要 HTTPS。在另一个使用纯 HTTP 的主机上，例如局域网地址，请在 `session` 选项中将 `cookie.secure` 设置为 `false`；此时 Cookie 的名称为 `sid`。
 
-会话 Cookie 也受到跨站请求伪造的保护。除了 `SameSite=Lax`，该模块还会忽略来自其他源的 `POST`、`PUT`、`PATCH` 和 `DELETE` 请求以及 WebSocket 握手上的 Cookie，判断依据是 `Sec-Fetch-Site`、`Origin` 和 `Host` 标头，因此这些请求是匿名的。发送了 `Sec-Fetch-Site` 和 `Origin` 的客户端（例如 curl 和您的移动应用）不受影响。如果您的 Web 应用程序运行在与 API 不同的源上，请在 `session.trustedOrigins` 中列出它。
+会话 Cookie 也受到跨站请求伪造的保护。除了 `SameSite=Lax`，该模块在 `POST`、`PUT`、`PATCH` 和 `DELETE` 请求以及来自其他源的 WebSocket 握手请求上忽略该 Cookie，这些请求根据 `Sec-Fetch-Site`、`Origin` 和 `Host` 标头判断，因此这些请求是匿名的。发送 neither `Sec-Fetch-Site` nor `Origin` 的客户端（例如 curl 和您的移动应用）不受影响。如果您的 Web 应用程序运行在与 API 不同的源上，请在 `session.trustedOrigins` 中列出它。
 
-在 Nest 12.1 或更高版本上，还在 `main.ts` 中调用 `app.enableCsrfProtection()`。它对每个路由做出相同的决定，包括没有会话保护的公共路由，返回 403。将与 `session` 选项相同的 `trustedOrigins` 传递给它。
+在 Nest 12.1 或更高版本上，还在 `main.ts` 中调用 `app.enableCsrfProtection()`。它对每个路由做出相同的决策，包括没有会话保护的公共路由，返回 403。将与 `session` 选项相同的 `trustedOrigins` 传递给它。
 
 #### 验证电子邮件地址
 
-任何人都可以将任何地址输入到注册表单中。直到客户通过打开发送到该地址的链接来证明该地址属于他们之前，商店将其视为未验证：它不会接收收据会发送到该地址的订单，也不会允许 Google 账户或魔术链接进入该账户，如下文所示。该包创建和检查链接。您的应用程序使用您选择的邮件库发送它们；商店使用 `@nestjs/mail`：
+任何人都可以将任何地址输入到注册表单中。直到客户通过打开发送到该地址的链接来证明该地址属于自己之前，商店将其视为未验证：它不会接收收据会发送到该地址的订单，也不会允许 Google 账户或魔术链接进入该账户，如下文所示。该包创建和检查链接。您的应用程序使用您选择的邮件库发送它们；商店使用 `@nestjs/mail`：
 
 ```bash
 $ npm i --save @nestjs/mail
 
 ```
 
-从这一步开始，应用程序从环境变量中读取设置。将应用程序的公共 URL 添加到 `.env`。电子邮件中的链接指向 Web 应用的页面：
+从这一步开始，应用程序从环境变量中读取设置。将应用程序的公共 URL 添加到 `.env`。电子邮件中的链接指向该 Web 应用的页面：
 
 ```bash
 APP_URL=http://localhost:3000
@@ -475,7 +478,7 @@ TypeScript 编译器不会将 HTML 文件复制到 `dist`：如 [Mail](/applicat
 
 ```
 
-一个邮件类从模板渲染电子邮件，将链接作为其上下文，并且一个 `EmailVerificationHandler` 将该包连接到它：`send()` 递送一个链接，而 `markVerified()` 在您的用户表中记录一个已验证的地址。像一个凭证提供者一样，一个处理器会根据其服务的特性名称进行自我注册：
+一个邮件类从模板渲染电子邮件，将链接作为其上下文，并且一个 `EmailVerificationHandler` 将该包连接到它：`send()` 递送一个链接，而 `markVerified()` 在您的用户表中记录一个已验证的地址。像一个凭证提供者一样，一个处理程序会根据其服务的特性名称进行自我注册：
 
 ```typescript title="src/auth/email-verification.mailer.ts"
 import { Injectable } from '@nestjs/common';
@@ -532,7 +535,7 @@ async markEmailVerified(id: string, email: string): Promise<boolean> {
 
 ```
 
-一个特性有两个部分：其处理器和其选项。在 `AuthModule` 中提供处理器，并配置链接打开的页面。缺少其中一个部分会在启动时失败，并以一个命名缺失部分的消息显示：
+一个特性有两个部分：其处理程序和其选项。在 `AuthModule` 中提供处理程序，并配置链接打开的页面。缺少其中一个部分会导致启动失败，并以名称指明缺失的部分：
 
 ```typescript title="src/auth/auth.module.ts"
 providers: [
@@ -577,7 +580,7 @@ async signUp(@Body() body: SignUpDto) {
 
 ```
 
-然后添加端点。链接打开 Web 应用的页面，该页面将 URL 中的令牌 POST 回 API：电子邮件扫描器和链接预览会使用 GET 请求跟踪电子邮件中的链接，并且在客户点击之前就会用完。
+然后添加端点。链接打开 Web 应用的页面，该页面将来自其 URL 的令牌 POST 回 API：电子邮件扫描器和链接预览会使用 GET 请求跟踪电子邮件中的链接，并且在客户点击之前就会用完。
 
 ```typescript title="src/auth/email-verification.controller.ts"
 import { BadRequestException, Body, ConflictException, Controller, HttpCode, Post } from '@nestjs/common';
@@ -613,9 +616,9 @@ export class EmailVerificationController {
 
 ```
 
-- `EmailVerificationService.send()` 存储随机 256 位令牌的 SHA-256 哈希值，以及客户 ID 和地址，并将链接传递给您的处理器。令牌本身只存在于电子邮件中。
-- 链接只有效一次，有效期为 24 小时（`emailVerification.ttl`），并且仅对发送到的地址有效。`verify()` 对未知、已使用或已过期的令牌，以及自那时起已更改的地址返回 `null`，路由返回 400。
-- `resend` 不是 `@Public()`：只有已登录的客户才能请求新链接，并且只能针对自己的地址，因此该路由不会泄露关于其他账户的任何信息。
+- `EmailVerificationService.send()` 存储随机 256 位令牌的 SHA-256 哈希、客户 ID 和地址，并将链接传递给您的处理程序。令牌本身只存在于电子邮件中。
+- 链接仅有效一次，有效期为 24 小时（`emailVerification.ttl`），并且仅对发送到的地址有效。`verify()` 对未知、已使用或已过期的令牌，以及自那时起已更改的地址返回 `null`，并且路由返回 400。
+- `resend` 不是 `@Public()`：只有已登录的客户才能请求新链接，并且只能针对自己的地址，因此路由不会泄露关于其他账户的任何信息。
 
 注册控制器：
 
@@ -627,7 +630,7 @@ controllers: [
 
 ```
 
-该包也可以在路由上要求已验证的地址：`@Authenticate()` 配合 `verifiedEmail: true` 会对未验证地址的已登录客户返回 403。[Read the current user](/security/authentication#read-the-current-user) 使用它来下订单。
+该包也可以在路由上要求验证的地址：`@Authenticate()` 配合 `verifiedEmail: true` 会对未验证地址的已登录客户返回 403。[Read the current user](/security/authentication#read-the-current-user) 使用它来下订单。
 
 > info **提示** `LogMailTransport` 在 `debug` 级别记录每封电子邮件的文本，包括链接，因此切勿在日志被传输的地方使用它。在生产环境中，设置 `SMTP_URL`，或传递另一个传输器，例如 `ResendTransport`。[Mail](/application/mail) 教程涵盖了选项。
 
@@ -690,9 +693,9 @@ export class PasswordResetMailer extends PasswordResetHandler {
 
 ```
 
-`findUser()` 返回账户 ID、其存储的地址和其存储的密码哈希，对于没有密码的账户返回 `null`。链接会发送到存储的地址，而不是输入表单的地址：查找忽略重音或点的操作，就像 MySQL 的默认排序规则所做的那样，否则会将一个客户的链接发送给输入了相似地址的任何人。链接仅在地址和哈希未更改时有效，因此任何方式的密码更改都会使之前发送的链接失效。省略地址或哈希是一个错误，该包会记录该错误而不是发送链接。
+`findUser()` 返回账户 ID、其存储的地址和其存储的密码哈希，对于没有密码的账户返回 `null`。链接会发送到该存储的地址，而不是输入表单的地址：查找操作忽略重音或点，就像 MySQL 的默认排序规则所做的那样，否则会将一个客户的链接发送给输入了相似地址的任何人。链接仅在地址和哈希未更改时有效，因此任何方式的密码更改都会使之前发送的链接失效。省略地址或哈希是一个错误，该包会记录该错误而不是发送链接。
 
-如果您的应用程序使用除 `PasswordHasher` 以外的（例如 argon2 或 bcrypt）方法对密码进行哈希，请给处理器一个 `hashPassword()` 方法。然后 `reset()` 存储它返回的哈希而不是 scrypt 哈希，因此新密码的格式与您的登录检查一致：
+如果您的应用程序使用除 `PasswordHasher` 以外的程序（例如 argon2 或 bcrypt）对密码进行哈希，请给处理程序一个 `hashPassword()` 方法。然后 `reset()` 存储其返回的哈希而不是 scrypt 哈希，因此新密码的格式与您的登录检查一致：
 
 ```typescript title="src/auth/password-reset.mailer.ts"
 import * as argon2 from 'argon2';
@@ -703,9 +706,9 @@ hashPassword(password: string) {
 
 ```
 
-它接收客户输入的密码，前提是 `reset()` 已接受它：不为空且最多 4 KiB。您的哈希器的更严格限制，例如 bcrypt 的 72 字节，由您检查。当 `hashPassword()` 抛出时，密码和登录状态保持不变，链接再次有效。
+它接收客户输入的密码，前提是 `reset()` 已接受它：不能为空且最多 4 KiB。您的哈希器的更严格限制，例如 bcrypt 的 72 字节，由您检查。当 `hashPassword()` 抛出时，密码和登录状态保持不变，链接再次有效。
 
-在电子邮件验证旁边启用密码重置，在 `AuthModule` 中的处理器和选项中的页面：
+在电子邮件验证旁边启用密码重置，处理程序在 `AuthModule` 中，选项中的页面在：
 
 ```typescript title="src/auth/auth.module.ts"
 providers: [
@@ -798,12 +801,12 @@ export class PasswordResetController {
 
 ```
 
-- 在查找地址之前，`request()` 返回。找到账户、存储令牌和发送电子邮件发生在响应之后，因此一个未注册地址的请求会得到与客户相同的 202 响应，路由无法告知任何人是否有账户。这就是为什么 `forgot` 不做 `await` 任何事情。响应之后的失败，例如邮件服务器宕机，会被记录下来。
-- 一个链接只有效一次，持续一小时（`passwordReset.ttl`），并且仅在账户仍拥有发送链接时所拥有的地址和密码时有效。
-- `reset()` 存储新密码的哈希，使客户的其他重置链接失效，并在应用程序 [issues them](/security/authentication#issue-tokens-to-the-mobile-app) 时结束该账户的所有会话和所有刷新令牌，因此知道旧密码的人在所有地方都会被登出。[API keys](/security/authentication#issue-api-keys-to-partners) 存在于您自己的表中并保持有效：要切断它们，请在 `password-reset` 事件上撤销它们。如果密码为空或超过 4 KiB，则会 `null`，而不会消耗链接，这样客户就可以重试。使用 `signIn: true`，它会通过 `SignInService` 在此浏览器上登录客户，因此拥有 [two-factor authentication](/security/authentication#add-two-factor-authentication) 的客户仍需要输入代码。
-- 该链接也验证了地址，因此 `reset()` 通过您的 `markVerified()` 标记其已验证。这也拯救了其他人使用客户地址注册的账户：重置会替换陌生人的密码并将其登出。
+- `request()` 在查找地址之前返回。找到账户、存储令牌和发送电子邮件发生在响应之后，因此对未注册地址的请求会获得与客户相同的 202 响应，路由无法告知任何人谁有账户。这就是为什么 `forgot` 不 `await` 任何事情。响应之后的失败，例如邮件服务器宕机，会被记录下来。
+- 链接只有效一次，持续一小时（`passwordReset.ttl`），并且仅在账户仍拥有发送链接时所拥有的地址和密码时有效。
+- `reset()` 存储新密码的哈希，使客户的其他重置链接失效，并在应用程序 [issues them](/security/authentication#issue-tokens-to-the-mobile-app) 时结束账户的所有会话和所有刷新令牌，因此知道旧密码的人在所有地方都会被登出。[API keys](/security/authentication#issue-api-keys-to-partners) 存储在您自己的表中并保持有效：要切断它们，请在 `password-reset` 事件上撤销它们。密码为空或超过 4 KiB 会被 `null`，而不会消耗链接，这样客户就可以重试。使用 `signIn: true`，然后通过 `SignInService` 在此浏览器上登录客户，因此拥有 [two-factor authentication](/security/authentication#add-two-factor-authentication) 的客户仍需要输入代码。
+- 链接也证明了地址，因此 `reset()` 通过您的 `markVerified()` 将其标记为已验证。这也拯救了其他人使用客户地址注册的账户：重置会替换陌生人的密码并将其登出。
 
-使用 Zod 模式时：
+使用 Zod 模式：
 
 ```typescript title="src/auth/password-reset.controller.ts"
 import { emailSchema, resetPasswordSchema, type EmailDto, type ResetPasswordDto } from './auth.schemas.js';
@@ -852,9 +855,9 @@ export class MeController {
 
 ```
 
-`@CurrentUser('id')` 注入单个属性。`@CurrentSession()` 注入提供者认为的会话内容：在这里是存储的会话记录。
+`@CurrentUser('id')` 注入单个属性。`@CurrentSession()` 注入提供者认为的会话内容：这里是存储的会话记录。
 
-> info **提示** 可选：一次告诉包您的用户类型，其类型将随之确定。在 `declare module` 块中增强 `@nestjs/authentication` 的 `AuthenticationTypes` 接口，使用 `user: User`（教程将其保留在 `src/auth/auth-types.ts`）。从那时起，`@CurrentUser('key')` 只接受 `User` 的键，并被类型化为返回该属性，并且 `AuthenticationContext.user` 和 `.session` 也被类型化。一个 `sessionExtra` 键类型 `SessionRecord.extra`，即会话存储在每次会话中读取的内容（导出为 `SessionExtra`、`unknown`，不包含键）。它不类型化参数本身：参数装饰器对注解没有发言权，因此 `user: User` 保持在参数上。它是整个应用程序的单一用户类型，因此具有两种主体类型的应用程序会保留注解。相同的接口对一个 [turns refresh tokens off](/security/authentication#issue-tokens-to-the-mobile-app) 的应用程序使用 `refreshTokens: false`。
+> info **提示** 可选：一次告诉包您的用户类型，其类型将随之确定。在 `declare module` 块中增强 `@nestjs/authentication` 的 `AuthenticationTypes` 接口，使用 `user: User`（教程中将其保留在 `src/auth/auth-types.ts`）。从那时起，`@CurrentUser('key')` 只接受 `User` 的键，并被类型化为返回该属性，同时 `AuthenticationContext.user` 和 `.session` 也被类型化。一个 `sessionExtra` 键类型 `SessionRecord.extra`，即会话存储在每次会话中读取的内容（导出为 `SessionExtra`，`unknown`，不包含键）。它不类型化参数本身：参数装饰器对注解没有发言权，因此 `user: User` 保持在参数上。它是整个应用程序的单一用户类型，因此具有两种主体的应用程序会保留注解。相同的接口对一个 [turns refresh tokens off](/security/authentication#issue-tokens-to-the-mobile-app) 的应用程序使用 `refreshTokens: false`。
 
 ```typescript title="src/users/users.module.ts"
 @Module({
@@ -953,7 +956,7 @@ export class OrdersController {
 
 ```
 
-`@Authenticate()` 配合 `verifiedEmail: true` 仅允许拥有已验证地址的客户下订单。任何其他已登录用户都会收到 403 错误，其 `error` 为 `email_unverified`，告诉 Web 应用程序要求客户打开 [verification link](/security/authentication#verify-email-addresses) 或重新发送。这是 403 而不是 401：再次登录无济于事。`GET /orders` 没有此要求。默认情况下，守卫从 `validate()` 加载的用户中读取 `emailVerified`；如果您的用户类型以不同的方式存储它，则您的 `EmailVerificationHandler` 可以覆盖 `isVerified(user)`。
+`@Authenticate()` 配合 `verifiedEmail: true` 仅允许拥有已验证地址的客户下订单。任何其他已登录用户都会收到 403 错误，其 `error` 是 `email_unverified`，这告诉 Web 应用程序要求客户打开 [verification link](/security/authentication#verify-email-addresses) 或重新发送。这是 403 而不是 401：再次登录无济于事。`GET /orders` 没有此要求。默认情况下，守卫从 `validate()` 加载的用户中读取 `emailVerified`；如果您的用户类型以不同方式存储它，则您的 `EmailVerificationHandler` 可以覆盖 `isVerified(user)`。
 
 ```typescript title="src/orders/orders.module.ts"
 import { Module } from '@nestjs/common';
@@ -977,13 +980,13 @@ OrdersModule,
 
 ```
 
-`AuthenticationContext` 是单例。它从模块围绕每个处理器打开的 `AsyncLocalStorage` 中读取当前 ⟦Request⟧ 的用户，因此无论处理器调用或等待多少次，它在任何地方都是正确的。`requireUser()` 返回用户，或抛出 `AuthenticationError`，模块对任何传输都以 401 响应。在请求外部，在队列消费者或定时任务中，`AuthenticationContext` 为空，其 `run()` 方法将一个函数作为给定用户运行。它在在处理器外部运行的中间件、守卫和异常过滤器中也是空的。
+`AuthenticationContext` 是单例。它从模块围绕每个处理程序打开的 `AsyncLocalStorage` 中读取当前请求的用户，因此无论处理程序调用或等待多少次，它都是正确的。`requireUser()` 返回用户或抛出 `AuthenticationError`，模块对任何传输都以 401 响应。在请求外部，在队列消费者或定时任务中，`AuthenticationContext` 为空，其 `run()` 方法将一个函数作为给定用户运行。它在在处理程序外部运行的中间件、守卫和异常过滤器中也是空的。
 
-#### 向移动应用程序颁发令牌
+#### 向移动应用颁发令牌
 
-存储的移动应用程序使用持有者令牌而不是 Cookie 进行认证。它在 `Authorization` 头部发送一个短期 JWT 访问令牌，并使用长期刷新令牌进行续订。
+存储的移动应用使用持有者令牌而不是 Cookie 进行认证。它在 `Authorization` 头部发送一个短期 JWT 访问令牌，并使用长期刷新令牌进行续订。
 
-向 `.env` 添加一个签名密钥。它必须至少为 32 字节。如果没有它，应用程序将拒绝启动，将该选项命名为：需要 `accessToken.key`。
+向 `.env` 添加一个签名密钥。它必须至少为 32 字节。没有它，应用程序将拒绝启动，将该选项命名为：`accessToken.key` 是必需的。
 
 ```bash
 # Generate with: openssl rand -base64 32
@@ -991,7 +994,7 @@ JWT_SECRET=
 
 ```
 
-应用程序同时颁发和验证访问令牌，因此使用 `accessToken` 选项描述它们一次。该密钥对其进行签名，而颁发者、受众和生命周期被包含在每个令牌中并在每次请求时检查：
+应用程序同时颁发和验证访问令牌，因此使用 `accessToken` 选项描述它们一次。该密钥对其进行签名，而颁发者、受众和生命周期会包含在每个令牌中并在每次请求时检查：
 
 ```typescript title="src/app.module.ts"
 AuthenticationModule.forRootAsync({
@@ -1010,7 +1013,7 @@ AuthenticationModule.forRootAsync({
 
 ```
 
-使用密钥作为密钥，令牌使用 HS256 进行签名。第二个凭证提供者验证它们。`JwtBearerProvider` 读取 `Authorization` 头部，将签名与 `accessToken` 密钥进行检查，并 `exp`、`iss` 和 `aud`，然后将验证的声明传递给您的 `validate()`：
+使用密钥作为密钥时，令牌使用 HS256 签名。第二个凭证提供者验证它们。`JwtBearerProvider` 读取 `Authorization` 头部，将签名与 `accessToken` 密钥进行检查，并 `exp`、`iss` 和 `aud`，然后将验证的声明传递给您的 `validate()`：
 
 ```typescript title="src/auth/jwt-auth.provider.ts"
 import { Injectable } from '@nestjs/common';
@@ -1039,7 +1042,7 @@ export class JwtAuth extends JwtBearerProvider<User> {
 
 ```
 
-> info **提示** 使用共享密钥的 HS256 适用于同时颁发和验证令牌的 API。如果其他服务也验证它们，请将 `accessToken` 密钥设置为 ES256 私钥：`JwtAuth` 然后使用其公钥部分验证，它们也可以这样做。要接受来自另一个颁发者的令牌，请将 `super()` 传递其 `jwks` URL，该 URL 必须是 https（localhost 上仅限纯 http），或其公钥 `key`，使用 `issuer` 和 `audience`：两者都必需的，因为身份提供者使用相同的密钥对所有客户端的令牌进行签名。对于没有受众的令牌，请传递 `audience: false` 并检查在 `validate()` 中命名您的客户端的声明。添加 `clockTolerance: '30s'` 用于另一个颁发者的时钟，并添加 `maxAge: '1h'` 以拒绝签发时间更早的令牌。一个 `jwks` 默认接受 `RS256` 和 `ES256`：如果您的颁发者使用其他算法签名，请在 `algorithms` 中列出，例如 `['PS256']`。使用 `HS` 算法将使用 `jwks` 拒绝。要在一个密钥集中共享多个提供者，请将 `JwksClient` 作为 `jwks` 而不是 URL 传递；它接受 `cacheTtl`（默认 `'10m'`）、`cooldown`（默认 `'30s'`）和 `timeout`（默认 `'5s'`）。密钥是 PEM 文本或 `KeyObject`；使用 `createPublicKey()` 从 `node:crypto` 导入 JWK，将 JWK 作为 `key`，将 `'jwk'` 作为 `format`。空的 `key` 或 `jwks`，例如未设置的环境变量，会在启动时失败，而不是回退到 `accessToken` 选项。一个仅验证令牌的服务可以完全省略 `accessToken` 并向 `super()` 提供其验证所使用的内容：共享的 `key`，或带有 `issuer` 和 `audience` 的 `jwks`。
+> info **提示** 使用共享密钥的 HS256 适用于同时颁发和验证令牌的 API。如果其他服务也验证它们，请将 `accessToken` 密钥设置为 ES256 私钥：`JwtAuth` 然后使用其公钥部分进行验证，它们也可以这样做。要接受来自另一个颁发者的令牌，请将 `super()` 传递其 `jwks` URL，该 URL 必须是 https（localhost 上仅限纯 http），或其公钥 `key`，并提供 `issuer` 和 `audience`：两者都是必需的，因为身份提供者使用相同的密钥对每个客户端的令牌进行签名。对于没有受众的令牌，请传递 `audience: false` 并检查在 `validate()` 中命名您的客户端的声明。添加 `clockTolerance: '30s'` 用于另一个颁发者的时钟，并添加 `maxAge: '1h'` 以拒绝签发时间更早的令牌。`jwks` 默认接受 `RS256` 和 `ES256`：如果您的颁发者使用其他算法签名，请在 `algorithms` 中列出，例如 `['PS256']`。使用 `HS` 算法将收到 `jwks`。要在多个提供者之间共享一组密钥，请将 `JwksClient` 作为 `jwks` 而不是 URL 传递；它接受 `cacheTtl`（默认 `'10m'`）、`cooldown`（默认 `'30s'`）和 `timeout`（默认 `'5s'`）。密钥是 PEM 文本或 `KeyObject`；使用 `node:crypto` 从 `createPublicKey()` 导入 JWK，将 JWK 作为 `key`，将 `'jwk'` 作为 `format`。空的 `key` 或 `jwks`，例如未设置的环境变量，会在启动时失败，而不是回退到 `accessToken` 选项。仅验证令牌的服务可以完全省略 `accessToken` 并向 `super()` 提供其验证的凭证：共享的 `key`，或带有 `issuer` 和 `audience` 的 `jwks`。
 
 在 `AuthModule` 中提供它：
 
@@ -1052,7 +1055,7 @@ providers: [
 
 ```
 
-对于每个 ⟦Request⟧，守卫按升序询问提供者，第一个返回用户的获胜。使用默认顺序注册的 `order`、`SessionAuth` 和请求 `0` 寻求 `JwtAuth`，因此带有会话 Cookie 的请求由 `1` 登录，而带有无 Cookie 的持有者令牌的请求从 `SessionAuth` 获得 `null` 并由 `SessionAuth` 处理。顺序是在注册时给出的，而不是留给 Nest 构建提供者的顺序：后者遵循模块图，当提供者移动到另一个模块或添加导入时会更改。要求相同顺序的两个提供者在启动时失败，并命名两者。没有其中任何一个的请求会收到带有 `JwtAuth` 作为其 `missing_credentials` 的 401；其 `errorCode` 头部列出了提供者接受的内容：`WWW-Authenticate`。验证失败的令牌会收到一个说明原因的 401，如 RFC 6750 所述，例如 `Bearer realm="store"`。这告诉移动应用程序刷新。
+对于每个请求，守卫按升序询问提供者，第一个返回用户的获胜。使用默认顺序注册的 `order`、`0` 和请求 `1` 的 `JwtAuth`，因此带有会话 Cookie 的请求由 `SessionAuth` 登录，而带有无 Cookie 的持有者令牌的请求从 `SessionAuth` 获得 `null` 并由 `JwtAuth` 处理。顺序是在注册时给定的，而不是由 Nest 构建提供者的顺序决定的：后者遵循模块图，当提供者移动到另一个模块或添加导入时会更改。要求相同顺序的两个提供者在启动时失败，并命名两者。没有其中任何一个的请求会收到带有 `missing_credentials` 作为其 `errorCode` 的 401 错误；其 `WWW-Authenticate` 头部列出了提供者接受的内容：`Bearer realm="store"`。验证失败的令牌会收到一个说明原因的 401，因为 RFC 6750 描述了例如 `error="invalid_token", error_description="token expired"`。这告诉移动应用刷新。
 
 现在颁发令牌的端点：
 
@@ -1094,11 +1097,11 @@ export class TokensController {
 
 ```
 
-`TokenService.issue()` 使用 `accessToken` 选项签署访问令牌，启动刷新令牌，并返回两者，同时返回 `expiresIn`，即访问令牌的生命周期（秒）。刷新令牌是不透明的，并以哈希形式存储。每个令牌只使用一次：`refresh()` 消耗它并返回其后继令牌，以及一个新的访问令牌。一个签入的后继令牌构成一个家族。如果返回一个已消耗的令牌，则意味着两个方持有它——一个窃贼和一个应用，因此服务撤销整个家族，双方都必须重新签入。未知、过期或重用的刷新令牌会抛出 `RefreshTokenError`，一个 `AuthenticationError`，模块对此作出响应 401，因此 `refresh` 无需自行进行错误处理。
+`TokenService.issue()` 使用 `accessToken` 选项签署访问令牌，启动刷新令牌，并返回两者，同时返回 `expiresIn`，即访问令牌的生命周期（秒）。刷新令牌是不透明的，并以哈希形式存储。每个令牌只用一次：`refresh()` 使用它并返回其后继令牌，以及一个新的访问令牌。一个签入的后继令牌构成一个家族。如果返回一个已使用的令牌，则意味着有双方持有它——一个窃贼和一个应用，因此服务会撤销整个家族，双方都必须重新签入。未知、过期或被重用的刷新令牌会抛出 `RefreshTokenError`，一个 `AuthenticationError`，模块会以 401 响应，因此 `refresh` 无需自行进行错误处理。
 
-`amr` 声明记录了用户如何签入，而 [two-factor authentication](/security/authentication#add-two-factor-authentication) 依赖于此。`issue()` 将 `claims` 与刷新令牌家族一起存储，而 `refresh()` 将它们放入它签发的每个访问令牌中，因此刷新后的令牌描述的是相同的签入过程。将可能更改的事实（如角色）排除在 `claims` 之外：它们将保留在令牌中，直到家族生命周期结束。`validate()` 在每个请求上加载当前用户。
+`amr` 声明记录了用户如何签入，而 [two-factor authentication](/security/authentication#add-two-factor-authentication) 依赖于此。`issue()` 将 `claims` 与刷新令牌家族一起存储，而 `refresh()` 将它们放入它签发的每个访问令牌中，因此刷新后的令牌描述的是相同的签入。将可能更改的事实，如角色，排除在 `claims` 之外：它们将保持在令牌中，直到家族生命周期结束。`validate()` 在每次请求时加载当前用户。
 
-一些声明描述的是会话而不是用户，例如多租户应用所在的工作空间。要更改其中一个，请将 `refresh()` 传递给一个 `claims` 函数。它接收家族声明的副本和用户 ID，并返回新访问令牌以及家族后续每次刷新的声明。它可以是异步的，并且可以抛出以拒绝更改，这会使刷新令牌未被消耗：
+一些声明描述的是会话而不是用户，例如多租户应用所在的工作空间。要更改其中一个，请将 `refresh()` 一个 `claims` 函数。它接收家族声明的副本和用户 ID，并返回新访问令牌以及家族后续每次刷新的声明。它可以是异步的，也可以抛出以拒绝更改，这会使刷新令牌未被使用：
 
 ```typescript
 @Post('workspace')
@@ -1116,9 +1119,9 @@ switchWorkspace(@Body() { refreshToken, workspaceId }: SwitchWorkspaceDto) {
 
 ```
 
-服务忽略函数返回中的 `amr`、`auth_time` 以及注册的 JWT 声明（`sub`、`iss`、`exp` 及其他声明）：`amr` 和 `auth_time` 保留签入时的值，而服务在每次刷新时将其他声明设置为固定值，因此切换操作不能更改用户或添加第二因素。与同一个令牌的两次刷新一样，同时发送的切换和刷新被视为重用，因此客户端应等待其中一个完成后再开始另一个。
+服务忽略 `amr`、`auth_time` 以及注册的 JWT 声明（`sub`、`iss`、`exp` 及其他声明）在函数返回的内容中：`amr` 和 `auth_time` 保留签入时的值，服务在每次刷新时设置其他声明，因此切换操作不能更改用户或添加第二因素。与同一个令牌的两次刷新一样，同时发送的切换和刷新被视为重用，因此客户端应等待其中一个完成后再开始另一个。
 
-一个签发短期访问令牌且客户端需要重新签入的服务可以关闭刷新令牌。当 `refreshToken` 设置为 `false` 时，`issue()` 只返回 `accessToken` 和 `expiresIn`，不存储任何内容，因此应用不需要 `RefreshTokenStore`。令牌端点的响应中不包含刷新令牌：当访问令牌过期时，客户端重新签入。`refresh()` 和 `revoke()` 抛出异常，说明刷新令牌已禁用，而 `revokeAll()` 不执行任何操作。第二因素和 `amr` 声明按原样工作。也在 `AuthenticationTypes` 上声明 `refreshTokens: false`，以便 `issue()` 被类型化为返回 `AccessTokenResult` 而不是 `TokenPair`：
+一个签发短期访问令牌且客户端需要重新签入的服务可以关闭刷新令牌。当 `refreshToken` 设置为 `false` 时，`issue()` 只返回 `accessToken` 和 `expiresIn`，不存储任何内容，因此应用不需要 `RefreshTokenStore`。令牌端点的响应中没有刷新令牌：当访问令牌过期时，客户端重新签入。`refresh()` 和 `revoke()` 抛出异常，说明刷新令牌已禁用，而 `revokeAll()` 不执行任何操作。第二因素和 `amr` 声明按先前工作。也在 `AuthenticationTypes` 上声明 `refreshTokens: false`，这样 `issue()` 的类型才被指定为返回 `AccessTokenResult` 而不是 `TokenPair`：
 
 ```typescript title="src/app.module.ts"
 AuthenticationModule.forRootAsync({
@@ -1143,7 +1146,7 @@ declare module '@nestjs/authentication' {
 
 ```
 
-执行的是选项；声明仅告知编译器。一个设置了选项但没有声明的应用在运行时不会获得刷新令牌，其类型为字符串，并且 `refresh()` 会在其上抛出异常。`refreshToken` 设置为 `false` 但没有 `accessToken` 不会改变任何内容，并在启动时记录警告。
+执行的是选项；声明只告知编译器。一个设置了选项但没有声明的应用在运行时不会获得刷新令牌，其类型为字符串，并且 `refresh()` 会在其上抛出异常。`refreshToken` 设置为 `false` 而没有 `accessToken` 不会改变任何内容，只在启动时记录警告。
 
 注册控制器：
 
@@ -1174,9 +1177,9 @@ AuthenticationModule.forRootAsync({
 
 ```
 
-服务器必须读取 TOTP 密钥才能检查代码，因此与密码不同，它不能被哈希。`MfaService` 在密钥到达存储之前使用 AES-256-GCM 加密每个密钥，将其绑定到其用户，并且仅在验证代码时解密。任何持有数据库副本但没有密钥的人都无法生成代码。需要密钥：在没有 `encryption` 的情况下配置 `mfa` 会在启动时抛出异常。（`encryption: false` 故意存储明文，用于测试。）少于 128 位的密钥永远无法验证：`enroll()` 生成 160 位，但从其他系统导入的密钥可能更短，其用户需要重新注册。
+服务器必须读取 TOTP 密钥才能检查代码，因此与密码不同，它不能被哈希。`MfaService` 在密钥到达存储之前使用 AES-256-GCM 对每个密钥进行加密，并将其绑定到其用户，仅在验证代码时解密。任何持有数据库副本但没有密钥的人都无法生成代码。需要密钥：在没有 `encryption` 的情况下配置 `mfa` 会在启动时抛出异常。（`encryption: false` 故意存储明文，用于测试。）少于 128 位的密钥永远无法验证：`enroll()` 生成 160 位，但从其他系统导入的密钥可能更短，其用户需要重新注册。
 
-将密钥添加到 `.env`。字符串密钥必须至少包含 32 个随机字符的数据：
+将密钥添加到 `.env`。字符串密钥必须至少包含 32 个随机字符：
 
 ```bash
 # Generate with: openssl rand -base64 32
@@ -1184,9 +1187,9 @@ TOTP_ENCRYPTION_KEY=
 
 ```
 
-> info **提示** 要轮换密钥，首先将新密钥放入 `keys`，并在其后保留旧密钥。第一个密钥负责加密，所有列出的密钥负责解密，并且在使用时会使用新密钥重新加密密钥。一旦没有任何内容使用旧密钥，即可移除旧密钥。密钥不需要名称：每个加密的密钥都会记录一个从其密钥派生的 ID。
+> info **提示** 要轮换密钥，首先将新密钥放入 `keys`，并在其后保留旧密钥。第一个密钥负责加密，所有列出的密钥负责解密，并且在使用时会使用新密钥重新加密密钥。一旦没有任何内容使用旧密钥，就删除旧密钥。密钥不需要名称：每个加密的密钥都会记录一个从其密钥派生的 ID。
 
-除非配置了 `mfa`，否则双因素认证是关闭的。如果没有它，`MfaService.isEnrolled()` 会在不读取存储的情况下响应 `false`，因此签入过程从不要求代码，并且所有其他 `MfaService` 方法在触及存储之前都会抛出 `MFA is not configured`。从选项中移除 `mfa` 会为每位客户关闭双因素认证，包括那些已经注册了身份验证器的客户。
+除非配置了 `mfa`，否则双因素认证是关闭的。如果没有它，`MfaService.isEnrolled()` 会在不读取存储的情况下返回 `false`，因此签入永远不会要求代码，并且所有其他 `MfaService` 方法在接触存储之前都会抛出 `MFA is not configured`。从选项中移除 `mfa` 会为每位客户关闭双因素认证，包括那些已经注册了身份验证器的客户。
 
 MFA 端点用于注册身份验证器、确认它并完成签入：
 
@@ -1245,14 +1248,14 @@ export class MfaController {
 
 ```
 
-- `enroll()` 存储一个新的、未确认的密钥，并返回一个 `otpauth://` URI，该 URI 由 Web 应用显示为二维码。一旦身份验证器被确认，`enroll()` 会拒绝覆盖它并抛出 `MfaAlreadyEnrolledError`，模块对此作出响应 409，`Authenticator already enrolled`。覆盖它将关闭双因素认证，直到新密钥被确认。
-- `replace` 处理新电话。`enroll()` 配合 `replace: true` 暂存第二个密钥，并且当前身份验证器会继续工作，直到 `confirm()` 从新密钥接收到代码。`@Authenticate()` 配合 `mfa: true` 使路由要求经过验证的第二因素，因此仅凭被盗密码无法替换成别人的身份验证器。
-- `SignInService.confirmMfa()` 在身份验证器生成有效代码后激活它，因此错误的密钥不会锁定任何人。该代码还证明了此浏览器拥有身份验证器，因此会话变为已验证状态，使用新的 Cookie：客户可以立即使用需要第二因素的路由，而无需再次签入。使用不含会话的 bearer 令牌发送的确认仅激活身份验证器。该路由返回的十个恢复代码仅显示一次，并以使用客户 ID 加盐的慢速哈希存储，因此数据库副本不会泄露它们。
-- 一旦身份验证器被确认，`SignInService.signIn()` 会为该用户创建**待定**会话。待定会话在任何地方都没有签入：需要用户响应的路由会响应 401 和 `"errorCode": "mfa_required"`，指示 Web 应用要求输入代码。这就是 `verify` 为 `@Public()` 的原因。`completeMfa()` 从此浏览器的 Cookie 中读取会话，检查代码或恢复代码，并使用 `mfa: 'verified'` 将会话轮换到新的 ID，设置新的 Cookie。待定会话在 10 分钟后（`mfa.pendingTtl`）过期，而不是 `session.absoluteTtl` 的 14 天：待定 Cookie 仅是凭证的一半。验证代码会赋予会话完整的生命周期。
-- `completeMfa()` 只作用于会话 Cookie。带有 bearer 令牌且无 Cookie 的请求会收到 401。
-- 代码在当前时间前后 30 秒内有效，每个代码只使用一次。在 15 分钟内输入 5 次错误代码后，账户将拒绝所有代码（包括正确的），直到时间窗口过去。每次尝试在检查之前都会被计数，因此并行发送猜测不会绕过限制。
+- `enroll()` 存储一个新的、未确认的密钥，并将其与一个 `otpauth://` URI 一起返回，该 URI 由 Web 应用显示为二维码。一旦身份验证器被确认，`enroll()` 会拒绝覆盖它并抛出 `MfaAlreadyEnrolledError`，模块会以 409 响应 `Authenticator already enrolled`。覆盖它将关闭双因素认证，直到新密钥被确认。
+- `replace` 处理新电话。`enroll()` 配合 `replace: true` 暂存第二个密钥，当前身份验证器会继续工作，直到 `confirm()` 从新密钥接收到代码。`@Authenticate()` 配合 `mfa: true` 使路由要求验证的第二因素，因此仅凭被盗密码无法替换成别人的身份验证器。
+- `SignInService.confirmMfa()` 在身份验证器生成有效代码后激活它，因此错误的密钥无法锁定任何人。该代码也证明了此浏览器拥有身份验证器，因此会话变为已验证状态，使用新的 Cookie：客户可以立即使用需要第二因素的路由，而无需再次签入。使用不含会话的令牌发送的确认仅激活身份验证器。路由返回的十个恢复代码仅显示一次，并使用客户 ID 进行加盐的慢速哈希存储，因此数据库副本不会泄露它们。
+- 一旦身份验证器被确认，`SignInService.signIn()` 会为该用户创建**待定**会话。待定会话在任何地方都没有签入：需要用户的路由会以 401 和 `"errorCode": "mfa_required"` 响应，告知 Web 应用要求输入代码。这就是 `verify` 是 `@Public()` 的原因。`completeMfa()` 从此浏览器的 Cookie 中读取会话，检查代码或恢复代码，并使用 `mfa: 'verified'` 将会话轮换到新的 ID，设置新的 Cookie。待定会话在 10 分钟后（`mfa.pendingTtl`）过期，而不是 `session.absoluteTtl` 的 14 天：待定 Cookie 只是凭证的一半。验证代码会赋予会话完整的生命周期。
+- `completeMfa()` 只对会话 Cookie 起作用。带有令牌但没有 Cookie 的请求会收到 401。
+- 代码在当前时间前后 30 秒内有效，每个代码只用一次。在 15 分钟内输入 5 次错误代码后，账户将拒绝所有代码，包括正确的，直到时间窗口过去。每次尝试在检查之前都会被计数，因此并行发送猜测不会绕过限制。
 
-也可以为单个路由要求经过验证的第二因素，这称为升级认证。存储要求它来更改电子邮件地址，因为这是恢复账户的方式。新地址会出现在 [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords) 的 `EmailDto` 中。添加路由，使用 `@Authenticate()`：
+也可以为单个路由要求已验证的第二因素，这称为提升认证（step-up authentication）。存储要求它来更改电子邮件地址，因为这是恢复账户的方式。新地址会出现在 [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords) 的 `EmailDto` 中。添加路由，使用 `@Authenticate()`：
 
 ```typescript title="src/users/me.controller.ts"
 import { Body, ConflictException, Controller, Get, Patch } from '@nestjs/common';
@@ -1305,11 +1308,11 @@ async changeEmail(@CurrentUser('id') userId: string, @Body({ schema: emailSchema
 
 ```
 
-每个路由都要求已登录用户；`@Authenticate()` 调整了实现方式。使用 `mfa: true`，验证后会通过 Cookie 会话。尚未注册身份验证器的客户无法通过此验证，因此 Web 应用程序会提示他们先注册。
+每个路由都要求已登录用户；`@Authenticate()` 调整了实现方式。使用 `mfa: true`，一旦验证，Cookie 会话就会通过。未注册身份验证器的客户无法通过此验证，因此 Web 应用程序会要求他们先注册。
 
-新地址未经验证，因此路由会向其发送验证链接，客户在使用该链接之前无法下订单。发送到旧地址的链接将失效：它们仅验证发送到的地址。
+新地址未经验证，因此路由会向其发送验证链接，客户在使用该链接之前无法下订单。发送到旧地址的链接将失效：它们只验证发送到的地址。
 
-移动应用程序不得成为绕过第二因子的途径，也不能是：像 `signIn()` 和 `TokenService.issue()` 那样，不带代码的已确认身份验证器的客户不会获得令牌。它以 `"errorCode": "mfa_required"` 响应 401，提示应用程序要求提供代码。应用程序随后再次发送密码，并附带代码。将代码添加到请求体中：
+移动应用程序不得成为绕过第二因子的途径，它也不能是这样：像 `signIn()`，`TokenService.issue()` 会阻止拥有已确认身份验证器的客户获得令牌，除非提供代码。它以 `"errorCode": "mfa_required"` 返回 401，指示应用程序要求提供代码。然后应用程序会再次发送密码，并附带代码。将代码添加到请求体中：
 
 ```typescript title="src/auth/auth.dto.ts"
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
@@ -1339,7 +1342,7 @@ export type TokenRequestDto = z.infer<typeof tokenRequestSchema>;
 
 ```
 
-并作为 `secondFactor` 传递：
+并将其作为 `secondFactor` 传递：
 
 ```typescript title="src/auth/tokens.controller.ts"
 @Post()
@@ -1371,7 +1374,7 @@ async issue(@Body({ schema: tokenRequestSchema }) body: TokenRequestDto) {
 
 ```
 
-没有代码的请求不计为失败尝试，因此应用程序可以判断是否需要代码。验证后的代码将向 `amr` 声明添加 `mfa`。`JwtBearerProvider` 将包含 `mfa`、`otp` 或 `hwk` 的令牌视为已验证，从而通过 `mfa: true` 路由。刷新令牌携带与启动其家族的登录相同的 `amr`，因此使用代码登录的移动应用程序会保持验证状态，直到其刷新令牌过期或被撤销。`issue()` 绝不会从您自己的 `claims` 中获取这三个值：它会丢弃它们，并在日志中发出警告，仅在验证了代码后才添加 `mfa`，因此应用程序不会意外地铸造一个已验证的令牌。
+没有代码的请求不计为失败尝试，因此应用程序可以判断是否需要代码。验证后的代码将向 `amr` 声明添加 `mfa`。`JwtBearerProvider` 将包含 `mfa`、`otp` 或 `hwk` 的令牌视为已验证，从而通过 `mfa: true` 路由。刷新令牌携带与启动其家族的登录相同的 `amr`，因此使用代码登录的移动应用程序会保持验证状态，直到其刷新令牌过期或被撤销。`issue()` 从您的 `claims` 中绝不会获取这三个值：它会丢弃它们，并在日志中发出警告，仅在验证了代码后才添加 `mfa`，因此应用程序不会意外地铸造一个已验证的令牌。
 
 注册控制器：
 
@@ -1386,7 +1389,7 @@ controllers: [
 
 ##### 关闭双因素认证
 
-`MfaService.disable()` 会移除客户的身份验证器及其恢复代码，并发出 `mfa-disabled`。将路由添加到 `MfaController`，并在其构造函数中注入 `SessionService` 和 `TokenService`：
+`MfaService.disable()` 会移除客户的身份验证器及其恢复代码，并发出 `mfa-disabled`。向 `MfaController` 添加一个路由，在其构造函数中注入 `SessionService` 和 `TokenService`：
 
 ```typescript title="src/auth/mfa.controller.ts"
 // Takes a verified session and a fresh code: a session left signed in on a
@@ -1410,15 +1413,15 @@ async disable(
 
 ```
 
-- `@Authenticate()` 配合 `mfa: true` 是最基本的：没有它，仅凭被盗密码就可能关闭第二因子。API 密钥永远不会通过它。但这并不能证明客户当前在键盘前：会话会保持验证状态直到其整个生命周期结束。因此，该路由也要求提供代码。`verifyTotp()` 对错误的代码解析 `false`，计入与登录相同的锁定次数，并且每个代码仅使用一次。
-- `disable()` 会删除所有恢复代码以及身份验证器，并丢弃由 `replace` 暂存但从未确认的替换项。重新注册将从头开始，并获得新批次的恢复代码。
-- `disable()` 不动会话和令牌。客户的其他已验证会话将继续通过 `mfa: true` 路由，其刷新令牌家族也会如此，因为其 `amr` 在每次刷新时都会保留 `mfa`。该路由会终止它们，但保留当前浏览器的会话。已签发的访问令牌在过期前保持有效。通过 bearer 令牌发送的请求没有会话 ID 需要保留：所有会话都结束了，并且 `TokenService.revokeAll()` 也会使该客户端登出。
-- 仍在等待第二因子的会话无法完成验证，因为没有身份验证器可以检查代码。`revokeAll()` 会与其它会话一起终止它。
-- 尚未确认注册的客户没有已验证的会话，因此此路由会拒绝他们。要取消此类注册，请在没有该路由的情况下调用 `disable()`，同时 `isEnrolled()` 为 `false`，或者再次调用 `enroll()`。
+- `@Authenticate()` 配合 `mfa: true` 是最基本的：没有它，仅凭被盗密码就可能关闭第二因子。API 密钥永远不会通过它。但这并不证明客户当前在键盘前：会话在其整个生命周期内保持验证状态。因此，该路由也要求提供代码。`verifyTotp()` 对错误的代码解析 `false`，计入与登录相同的锁定次数，并且每个代码只用一次。
+- `disable()` 会删除所有恢复代码以及身份验证器，并丢弃由 `replace` 暂存但从未确认的替换项。重新注册从头开始，并获得新批次的恢复代码。
+- `disable()` 不动会话和令牌。客户的其他已验证会话将继续通过 `mfa: true` 路由，其刷新令牌家族也会如此，因为其 `amr` 在每次刷新时都会保留 `mfa`。该路由会终止它们，但保留当前浏览器的会话。已签发的访问令牌在过期前保持有效。通过携带令牌发送的请求没有会话 ID 需要保留：每个会话都结束了，并且 `TokenService.revokeAll()` 也会使该客户端登出。
+- 仍在等待第二因子的会话无法完成验证，因为没有身份验证器可以检查代码。`revokeAll()` 会与它们一起终止该会话。
+- 注册从未确认的客户没有已验证会话，因此此路由会拒绝他们。要取消此类注册，请在没有该路由的情况下调用 `disable()`，同时 `isEnrolled()` 为 `false`，或者再次调用 `enroll()`。
 
 #### 添加“使用 Google 登录”
 
-> info **提示** 此部分使用会话 Cookie 为浏览器登录。对于使用 bearer 令牌的 API，即 Web 或移动应用程序从 Google 自身的登录库获取 ID 令牌，然后 API 将其交换为自己的 JWT，请遵循 [Add Google login to a Node.js API](/tutorials/google-login)。
+> info **提示** 此部分使用会话 Cookie 为浏览器登录。对于使用携带令牌的 API，其中 Web 或移动应用程序从 Google 自身的登录库获取 ID 令牌，然后 API 将其交换为自己的 JWT，请遵循 [Add Google login to a Node.js API](/tutorials/google-login)。
 
 在 Google Cloud 控制台中，创建一个类型为 **Web application** 的 OAuth 客户端 ID，并添加此授权重定向 URI（以及部署时的生产 URI）：
 
@@ -1519,14 +1522,14 @@ export class AccountLinker extends OidcAccountResolver {
 
 ```
 
-通过电子邮件关联需要双方验证地址：
+通过电子邮件链接需要双方都验证了地址：
 
 - **Google 必须已验证**（`profile.emailVerified`）。否则，任何人都可以使用客户的地址创建一个 Google 账户，并在商店接管其账户。返回 `null` 会以 403 拒绝登录。
-- **商店账户也必须已验证**（`existing.emailVerified`）。否则，有人可以先使用客户的地址和选择的密码注册，并在客户使用 Google 登录后保持访问权限。这称为账户预劫持。使用密码创建的账户在所有者打开 [verification link](/security/authentication#verify-email-addresses) 或 [resets the password](/security/authentication#reset-forgotten-passwords) 之前未经验证。在此之前，它会收到 403 错误，要求客户使用密码登录并从其账户连接 Google。
+- **商店账户也必须已验证**（`existing.emailVerified`）。否则，有人可以先使用客户的地址和选择的密码注册，并在客户使用 Google 登录后保持访问权限。这称为账户预劫持。使用密码创建的账户在所有者打开 [verification link](/security/authentication#verify-email-addresses) 或 [resets the password](/security/authentication#reset-forgotten-passwords) 之前未经验证。在此之前，它会收到一个 403，要求客户使用密码登录并从其账户连接 Google。
 
-将 Google 连接到客户已登录的账户完全不需要电子邮件匹配。该包称之为链接流程：Web 应用程序的“使用 Google 登录”按钮指向 `GET /auth/oidc/google/login?link=true`。该包仅对完全已登录的会话启动它，而不是从其他网站的页面启动，后者会收到 403：链接会附加当前浏览器中已登录的任何 Google 账户。在回调时，它会检查同一会话是否仍然有效，然后使用 `linkTo`（已登录用户）调用 `resolveUser()`。解析器将 Google 账户链接到该用户，除非它已属于另一个客户。会话保持不变，浏览器被重定向到 `redirectTo`。
+将 Google 连接到客户已登录的账户完全不需要电子邮件匹配。该包称之为链接流程：Web 应用程序的“使用 Google 登录”按钮指向 `GET /auth/oidc/google/login?link=true`。该包仅对完全已登录的会话启动它，而不是从其他网站的页面启动，后者会收到 403：链接会附加当前浏览器中已登录的任何 Google 账户。在回调时，它会检查同一会话是否仍然有效，然后调用 `resolveUser()`，传入已登录用户 `linkTo`。解析器将 Google 账户链接到该用户，除非它已属于另一个客户。会话保持不变，浏览器被重定向到 `redirectTo`。
 
-使用 `google()` 预设和 Google 发送回浏览器的 URL 启用 OpenID Connect。`:provider` 代表提供者的名称，因此一个回调路由服务于您添加的每个提供者：
+使用 `google()` 预设和 Google 发送浏览器返回的 URL 启用 OpenID Connect。`:provider` 代表提供者的名称，因此一个回调路由服务于您添加的每个提供者：
 
 ```typescript title="src/app.module.ts"
 AuthenticationModule.forRootAsync({
@@ -1547,7 +1550,7 @@ AuthenticationModule.forRootAsync({
 
 ```
 
-路由归您所有，因此它们位于您的其他路由之下，在您的前缀、版本和节流设置中。`OidcService.start()` 构建重定向到 Google，`finish()` 处理回调；一个控制器暴露这两个：
+路由归您所有，因此它们与您的其他路由一起，位于您的前缀、版本和节流之下。`OidcService.start()` 构建重定向到 Google，`finish()` 处理回调；一个控制器暴露这两个：
 
 ```typescript title="src/auth/oidc.controller.ts"
 import { Controller, Get, Param, Query, Redirect } from '@nestjs/common';
@@ -1576,8 +1579,8 @@ export class OidcController {
 
 ```
 
-- `GET /auth/oidc/google/login?redirectTo=/orders` 将浏览器重定向到 Google。Web 应用程序的“使用 Google 登录”按钮是一个指向它的纯链接。`start()` 使用带 PKCE 的授权码流程，一个 `state` 和一个 `nonce`。登录交易存储在服务器端，位于 `state` 下，浏览器获得一个秘密，其 SHA-256 哈希是 `state`，存储在名为 `__Host-oidc_tx` 的 `HttpOnly` Cookie 中，有效期 10 分钟。
-- `GET /auth/oidc/google/callback` 是 Google 将浏览器重定向回来的地方。`finish()` 检查查询中的 `state` 是否是浏览器 Cookie 中秘密的哈希值（这样即使从日志或浏览器历史记录中读取回调 URL，也无法完成未在当前浏览器中开始的登录），交换代码，根据 Google 公布的密钥验证 ID 令牌的签名，并检查其发行者、受众、过期时间和 nonce。如果无法访问 Google 或返回的端点不是 https，则响应是 502，而不是 401。然后它调用 `resolveUser()`，通过 `SignInService` 为用户登录（这样拥有身份验证器的客户会获得一个待定会话），并返回重定向到 `redirectTo` 或 `/`。仅接受相对路径作为 `redirectTo`，因此登录不能变成开放重定向。
+- `GET /auth/oidc/google/login?redirectTo=/orders` 将浏览器重定向到 Google。Web 应用程序的“使用 Google 登录”按钮是一个指向它的纯链接。`start()` 使用带有 PKCE 的授权码流程，一个 `state` 和一个 `nonce`。登录交易存储在服务器端，位于 `state` 下，浏览器获得一个秘密，其 SHA-256 哈希是 `state`，存储在名为 `__Host-oidc_tx` 的 `HttpOnly` Cookie 中，有效期 10 分钟。
+- `GET /auth/oidc/google/callback` 是 Google 将浏览器返回的地址。`finish()` 检查查询中的 `state` 是否是浏览器 Cookie 中秘密的哈希值（这样即使从日志或浏览器历史记录中读取回调 URL，也无法完成未在当前浏览器中开始的登录），交换代码，验证 ID 令牌的签名是否与 Google 公布的密钥匹配，并检查其发行者、受众、过期时间和 nonce。如果无法到达 Google，或返回的端点不是 https，则返回 502，而不是 401。然后它调用 `resolveUser()`，通过 `SignInService` 为用户登录（因此拥有身份验证器的客户会获得一个待定会话），并返回重定向到 `redirectTo` 或 `/`。只有相对路径被接受为 `redirectTo`，因此登录不能变成开放重定向。
 - 两者都通过 Nest 的 HTTP 适配器读取请求并设置其 Cookie，并返回 `@Redirect()` 所期望的内容，因此控制器在 Express 和 Fastify 上都能工作，而无需 `@Req()` 或 `@Res()`。
 
 在 `AuthModule` 中注册控制器和解析器：
@@ -1596,7 +1599,7 @@ providers: [
 
 ```
 
-`github()` 预设也以相同方式工作。`microsoft()` 还将您目录的租户 ID 作为其 `tenant` 选项，与 `clientId` 和 `clientSecret` 并列：来自 Microsoft Entra 管理中心概览页的 GUID，例如 `process.env.ENTRA_TENANT_ID`。域名或多租户 `common`、`organizations` 和 `consumers` 在启动时会失败：对于这些情况，Microsoft 会发布一个与请求的不同的发行者，因此每次登录都会失败。将它们添加到 `google` 中的 `providers`，并使用名称替换 `google` 将回调 URL 注册到每一个中。
+`github()` 预设也以相同方式工作。`microsoft()` 还将您目录的租户 id 作为其 `tenant` 选项，与 `clientId` 和 `clientSecret` 并列：来自 Microsoft Entra 管理中心概览页的 GUID，例如 `process.env.ENTRA_TENANT_ID`。域名或多租户 `common`、`organizations` 和 `consumers` 在启动时失败：对于这些，Microsoft 会发布一个与请求的不同的发行者，因此每次登录都会失败。将它们添加到 `google` 中的 `providers`，并为其注册回调 URL，用 `google` 替换其名称。
 
 在多个域名下提供服务的应用程序，例如每个客户一个域名，无法指定单个回调 URL：在一个域名上开始的登录必须返回到该域名。请将请求的函数作为 `callbackUrl` 传递。`start()` 在登录时调用它，`finish()` 在回调时再次调用它，因此必须为两者返回相同的 URL。请将主机与您自己的域名列表进行比较，而不是信任头部，并为它可能返回的每个 URL 注册到每个提供者：
 
@@ -1616,9 +1619,9 @@ oidc: {
 
 ```
 
-该函数也可以是 `async`，用于在您的数据库中查找域名。它抛出的任何内容都是登录的答案，例如上面针对应用程序未服务的域的 404，以及一个非绝对 URL 会因一个命名该函数的错误而导致登录失败。`__Host-oidc_tx` Cookie 属于设置它的域名，因此登录在开始的域名上完成。如果该函数在回调时返回了另一个 URL，提供者将拒绝代码，回调将收到 401。在重写主机的代理后面，请读取它转发的头部，例如 `X-Forwarded-Host`，并且仅来自您信任的代理。
+该函数也可以是 `async`，以便在您的数据库中查找域名。它抛出的任何内容都是登录的答案，例如上面应用程序不服务的域的 404，以及一个非绝对 URL 会以一个包含函数名称的错误来失败登录。`__Host-oidc_tx` cookie 属于设置它的域名，因此登录在开始的域名上完成。如果该函数在回调时返回了另一个 URL，提供者将拒绝代码，回调将收到 401。在重写主机的代理后面，请读取它转发的头部，例如 `X-Forwarded-Host`，并且仅来自您信任的代理。
 
-有些应用程序仅在运行时了解其提供者。销售给企业的应用程序可能为每个客户提供自己的 OIDC 客户端，或者允许他们带来自己的身份提供者，该提供者通过管理页面设置并在您的数据库中存储。请将提供者名称的函数作为 `providers` 传递。`start()` 在登录时调用它，`finish()` 在回调时再次调用它。返回提供者的配置，或者对于您不服务的名称返回 `undefined`，这将返回 404：
+有些应用程序仅在运行时了解其提供者。销售给企业的应用程序可能为每个客户提供自己的 OIDC 客户端，或者允许他们使用从管理页面设置并存储在您数据库中的自己的身份提供者。请将提供者名称的函数作为 `providers` 传递。`start()` 在登录时调用它，`finish()` 在回调时再次调用它。返回提供者的配置，或者对于您不服务的名称返回 `undefined`，后者会返回 404：
 
 ```typescript title="src/app.module.ts"
 AuthenticationModule.forRootAsync({
@@ -1639,16 +1642,309 @@ AuthenticationModule.forRootAsync({
 
 ```
 
-配置是在回调时再次查找的，而不是与登录一起存储的，因此即使在正在进行的登录中，也会使用您在数据库中轮换的密钥从下一次调用开始使用。该函数返回的每个配置都会经过对象形式在启动时获得的检查：缺少 `clientId` 或缺少 `clientSecret`，除非其 `tokenEndpointAuthMethod` 是 `'none'`，否则会因一个命名该函数的错误而导致登录失败。该函数在每次登录和回调时运行，因此如果查找缓慢，请进行缓存。该包按发行者缓存每个提供者的发现文档和密钥，因此通过同一提供者登录的客户会共享它们。
+配置在回调时再次查找，而不是与登录一起存储，因此即使在登录进行中，也会使用您在数据库中轮换的密钥从下一次调用开始使用。该函数返回的每个配置都会经过对象形式在启动时获得的检查：没有 `clientId` 的，或者没有 `clientSecret` 的，除非其 `tokenEndpointAuthMethod` 是 `'none'`，则会以包含函数名称的错误来失败登录。该函数在每次登录和回调时运行，因此如果查找缓慢，请缓存查找结果。该包按发行者缓存每个提供者的发现文档和密钥，因此通过同一提供者登录的客户会共享它们。
 
-身份通过 (提供者, 主体) 关联，提供者是名称，因此每个名称必须代表一个提供者的一个客户端。请像上面 `acme` 那样在名称中放入客户信息，而不是为每个客户的提供者使用一个名称，例如 `okta`：两个客户的提供者可以提供相同的主体。当客户带来自己的身份提供者时，还有两点变化：
+身份通过 (提供者, 主体) 关联，提供者是名称，因此每个名称必须代表一个提供者的一个客户端。请在名称中放入客户，如上文的 `acme`，而不是为每个客户的提供者使用一个名称，例如 `okta`：两个客户的提供者可以提供相同的主体。当客户使用自己的身份提供者时，另外两件事发生了变化：
 
-- **其提供者会认可其喜欢的任何地址。** 它可以将任何地址标记为已验证，包括另一个客户用户的地址。上述解析器通过已验证的电子邮件链接账户。对于客户控制的提供者，仅按电子邮件链接到该客户自己的账户，或者不链接。
-- **发行者是用户输入。** 该包从配置命名的 URL 获取发现文档、密钥和令牌，没有任何请求会离开您自己的网络。在存储之前，请将客户输入的发行者与您支持的提供者进行检查。
+- **其提供者为其喜欢的任何地址作担保。** 它可以将任何地址标记为已验证，包括另一个客户用户的地址。上述解析器通过已验证的电子邮件链接账户。对于客户控制的提供者，仅按电子邮件链接到该客户自己的账户，或者不链接。
+- **发行者是用户输入。** 该包从配置命名的 URL 获取发现文档、密钥和令牌，没有任何请求会离开您自己的网络。在存储之前，请将客户输入的发行者与您支持的提供者进行比对。
+
+#### 添加 passkey 登录
+
+passkey 使用设备的指纹、面部或 PIN 来登录客户，无需记住或钓鱼密码：浏览器仅在其为此创建的网站上使用 passkey。该包在 Node.js 内建功能上实现了 WebAuthn。`PasskeyService` 确定浏览器所需的选项并检查浏览器返回的内容；您的路由将两者传递。
+
+启用与它们所属的网站的 passkey：
+
+```typescript title="src/app.module.ts"
+AuthenticationModule.forRootAsync({
+  useFactory: () => ({
+    // ...
+    passkey: {
+      // The site's domain: passkeys work on it and on its subdomains.
+      rpId: 'example.com',
+      // The name the device shows when it asks for the fingerprint.
+      rpName: 'Cat Store',
+      // The pages that may register passkeys and sign in with them.
+      origins: [process.env.APP_URL!],
+    },
+  }),
+}),
+
+```
+
+客户在登录状态下添加 passkey，稍后使用它登录。两者各需要一组路由：一个返回带有新挑战的选项，另一个接收设备签名的内容。
+
+```typescript title="src/auth/passkey.controller.ts"
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, UnauthorizedException } from '@nestjs/common';
+import {
+  CurrentUser,
+  PasskeyService,
+  Public,
+  type PasskeyAuthenticationResponse,
+  type PasskeyRegistrationResponse,
+} from '@nestjs/authentication';
+import type { User } from '../users/user.js';
+
+@Controller('auth/passkeys')
+export class PasskeyController {
+  constructor(private readonly passkeyService: PasskeyService) {}
+
+  // A signed-in customer adds a passkey to their account.
+  @Post('registration/options')
+  @HttpCode(200)
+  registrationOptions(@CurrentUser() user: User) {
+    return this.passkeyService.registrationOptions({ id: user.id, name: user.email });
+  }
+
+  // A registration the service refuses throws PasskeyError, which the module answers with a 401.
+  @Post('registration')
+  async register(@CurrentUser() user: User, @Body() body: PasskeyRegistrationResponse) {
+    const passkey = await this.passkeyService.verifyRegistration(user.id, body);
+    return { id: passkey.id, createdAt: passkey.createdAt };
+  }
+
+  @Get()
+  async list(@CurrentUser() user: User) {
+    const passkeys = await this.passkeyService.listPasskeys(user.id);
+    return passkeys.map(({ id, createdAt, lastUsedAt }) => ({ id, createdAt, lastUsedAt }));
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@CurrentUser() user: User, @Param('id') id: string) {
+    await this.passkeyService.removePasskey(user.id, id);
+  }
+
+  // Anyone can ask to sign in: the browser offers the passkeys it holds for the site.
+  @Public()
+  @Post('authentication/options')
+  @HttpCode(200)
+  authenticationOptions() {
+    return this.passkeyService.authenticationOptions();
+  }
+
+  @Public()
+  @Post('authentication')
+  @HttpCode(200)
+  async authenticate(@Body() body: PasskeyAuthenticationResponse) {
+    const result = await this.passkeyService.authenticate(body);
+    if (!result) {
+      throw new UnauthorizedException('Passkey refused');
+    }
+    return { mfaRequired: result.session.mfa === 'pending' };
+  }
+}
+
+```
+
+注册控制器：
+
+```typescript title="src/auth/auth.module.ts"
+controllers: [
+  // ...
+  OidcController,
+  PasskeyController,
+],
+
+```
+
+选项和答案以 JSON 形式传输，形状是浏览器自己读取和写入的。Web 应用程序不需要库：
+
+```typescript title="passkeys.ts"
+const post = (path: string, body?: unknown) =>
+  fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+  }).then((res) => res.json());
+
+// "Add a passkey", for a signed-in customer.
+export async function addPasskey() {
+  const options = await post('/auth/passkeys/registration/options');
+  const credential = await navigator.credentials.create({
+    publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+  });
+  return post('/auth/passkeys/registration', (credential as PublicKeyCredential).toJSON());
+}
+
+// "Sign in with a passkey".
+export async function signInWithPasskey() {
+  const options = await post('/auth/passkeys/authentication/options');
+  const assertion = await navigator.credentials.get({
+    publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+  });
+  return post('/auth/passkeys/authentication', (assertion as PublicKeyCredential).toJSON());
+}
+
+```
+
+- **注册** 要求设备提供一个可发现的凭证，因此稍后登录不需要先有电子邮件地址。`registrationOptions()` 将客户现有的 passkey 列为排除项，因此已持有其中一个的设备会说明这一点，而不是添加第二个。`verifyRegistration()` 检查挑战、来源和站点，接受 ES256、RS256 和 EdDSA 密钥，并为传递的用户保存 passkey，该用户必须是选项所针对的用户。它不要求证明：存储不会了解设备的制造信息。
+- **登录** 经过 `SignInService`，就像所有其他第一因子一样，其中 `passkey` 是 `sign-in` 事件的 `method`。拥有身份验证器应用的客户仍然会获得一个待定会话：passkey 不会跳过 [two-factor authentication](/security/authentication#add-two-factor-authentication)。
+- **每个挑战只有效一次**，有效期为 5 分钟（`timeout` 选项）。服务在检查任何其他内容之前一步从存储中获取它，因此两次发送相同的答案在第二次时将被拒绝。
+- **设备必须验证客户**，使用指纹、面部或 PIN：`userVerification` 默认为 `'required'`，没有此验证的答案将被拒绝。使用 `'preferred'` 时，仅检查有人在场的设备也被接受，此时 passkey 本身不再证明是谁使用的。
+- **登录仅在请求其选项的浏览器中有效。** `authenticationOptions()` 设置一个事务 cookie `__Host-passkey_tx`，并拒绝来自其他站点页面的请求，返回 403，就像登录一样。没有 cookie 时，`authenticate()` 在使用挑战之前拒绝答案。使用 `bindToBrowser: false` 时没有 cookie，适用于 HTTP 外部的调用者。
+- **每次拒绝对应一个答案。** `authenticate()` 对未知 passkey、错误的签名、已使用或过期的挑战以及其余情况返回 `null`，只有 `passkey-refused` 事件在其 `reason` 中说明了是哪一种。
+- **设备间同步的 passkey 报告签名计数器为 0**，并且计数器保持为 0 是被接受的。身份验证器确实保持的计数器必须在每次登录时增加，否则答案将被拒绝，因为它可能是副本。
+
+使用 passkey 登录会跳过您自己的登录代码，因此没有检查账户是否仍可登录。要拒绝已关闭或已暂停的账户，请注册一个 `PasskeyHandler`。它是可选的，并且 `authenticate()` 在登录用户之前询问它：
+
+```typescript title="src/auth/passkey-accounts.ts"
+import { Injectable } from '@nestjs/common';
+import { AuthenticationRegistry, PasskeyHandler } from '@nestjs/authentication';
+import { UsersRepository } from '../users/users.repository.js';
+
+@Injectable()
+export class PasskeyAccounts extends PasskeyHandler {
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    registry: AuthenticationRegistry,
+  ) {
+    super();
+    registry.registerHandler('passkey', this);
+  }
+
+  // Return null to refuse: an account that was closed since the passkey was added.
+  resolveUser(userId: string) {
+    return this.usersRepository.findById(userId);
+  }
+}
+
+```
+
+将其添加到 `AuthModule` 的提供者中。拒绝是一个带有 `refused` 作为原因的 `passkey-refused` 事件。
+
+passkey 还可以确认已登录的客户是键盘前的人，在执行敏感操作之前，而无需启动会话。将客户的 id 传递给两个调用：`authenticationOptions({ userId })` 仅提供他们的 passkey，而 `verifyAuthentication()` 拒绝任何其他人的 passkey：
+
+```typescript
+@Post('confirm')
+@HttpCode(200)
+async confirm(@CurrentUser() user: User, @Body() body: PasskeyAuthenticationResponse) {
+  const proof = await this.passkeyService.verifyAuthentication(body, { userId: user.id });
+  if (!proof) {
+    throw new UnauthorizedException('Passkey refused');
+  }
+  // proof.userVerified says whether the device checked the customer, not only that someone was there.
+}
+
+```
+
+passkey 及其挑战存储在内存中，直到您为其提供一个存储，就像本页上的其他所有内容一样。它们由 `passkeys` 契约维护，只有配置了 `passkey` 的应用程序才需要。一旦您 [keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database)，请向其模式添加两个表：
+
+```typescript title="src/database/schema.ts"
+import { bigint } from 'drizzle-orm/pg-core';
+// ...
+export const passkeys = pgTable(
+  'passkeys',
+  {
+    // The credential id the device chose: unique across users.
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    // Random, and the same for all of a user's passkeys.
+    userHandle: text('user_handle').notNull(),
+    publicKey: text('public_key').notNull(),
+    algorithm: text('algorithm', { enum: ['ES256', 'RS256', 'EdDSA'] }).notNull(),
+    // An unsigned 32-bit counter doesn't fit an `integer`.
+    counter: bigint('counter', { mode: 'number' }).notNull(),
+    transports: text('transports').array(),
+    createdAt: at('created_at').notNull(),
+    lastUsedAt: at('last_used_at'),
+  },
+  (table) => [index('passkeys_user_id_idx').on(table.userId)],
+);
+
+export const passkeyChallenges = pgTable(
+  'passkey_challenges',
+  {
+    id: text('id').primaryKey(),
+    type: text('type', { enum: ['registration', 'authentication'] }).notNull(),
+    userId: text('user_id'),
+    userHandle: text('user_handle'),
+    createdAt: at('created_at').notNull(),
+    expiresAt: at('expires_at').notNull(),
+  },
+  (table) => [index('passkey_challenges_expires_at_idx').on(table.expiresAt)],
+);
+
+```
+
+然后在存储中实现 `PasskeyStore`，并将其作为 `passkeys` 注册到其他契约旁边：
+
+```typescript title="src/auth/drizzle-authentication.store.ts"
+import { and, eq, lt } from 'drizzle-orm';
+import { type PasskeyChallengeRecord, type PasskeyRecord, type PasskeyStore } from '@nestjs/authentication';
+import { passkeyChallenges, passkeys } from '../database/schema.js';
+// ...
+export class DrizzleAuthenticationStore
+  implements SessionStore, RefreshTokenStore, MfaStore, MagicLinkStore, OidcStateStore, EmailTokenStore, PasskeyStore
+{
+  constructor(/* ... */) {
+    storage.registerSource({
+      // ...
+      passkeys: this,
+    });
+  }
+
+  async savePasskeyChallenge(record: PasskeyChallengeRecord): Promise<void> {
+    await this.db.insert(passkeyChallenges).values(record);
+    await this.trim(passkeyChallenges, record.createdAt);
+  }
+
+  async consumePasskeyChallenge(id: string): Promise<PasskeyChallengeRecord | undefined> {
+    // DELETE ... RETURNING: of two answers to the same challenge, one gets the row.
+    const [row] = await this.db.delete(passkeyChallenges).where(eq(passkeyChallenges.id, id)).returning();
+    return row && withoutNulls(row);
+  }
+
+  async savePasskey(record: PasskeyRecord): Promise<void> {
+    // The primary key rejects a credential id that is taken.
+    await this.db.insert(passkeys).values(record);
+  }
+
+  async getPasskey(id: string): Promise<PasskeyRecord | undefined> {
+    const [row] = await this.db.select().from(passkeys).where(eq(passkeys.id, id));
+    return row && (withoutNulls(row) as PasskeyRecord);
+  }
+
+  async listUserPasskeys(userId: string): Promise<PasskeyRecord[]> {
+    const rows = await this.db.select().from(passkeys).where(eq(passkeys.userId, userId)).orderBy(passkeys.createdAt);
+    return rows.map((row) => withoutNulls(row) as PasskeyRecord);
+  }
+
+  async touchPasskey(id: string, counter: number, usedAt: Date): Promise<boolean> {
+    // One conditional write: the counter must go up, or both be 0 (a synced passkey).
+    const written = await this.db
+      .update(passkeys)
+      .set({ counter, lastUsedAt: usedAt })
+      .where(and(eq(passkeys.id, id), counter === 0 ? eq(passkeys.counter, 0) : lt(passkeys.counter, counter)))
+      .returning({ id: passkeys.id });
+    return written.length > 0;
+  }
+
+  async deletePasskey(id: string, userId: string): Promise<boolean> {
+    const deleted = await this.db
+      .delete(passkeys)
+      .where(and(eq(passkeys.id, id), eq(passkeys.userId, userId)))
+      .returning({ id: passkeys.id });
+    return deleted.length > 0;
+  }
+}
+
+```
+
+将 `typeof passkeyChallenges` 添加到 `trim()` 接受的表中，这样未回答挑战的记录就会像过期链接一样被丢弃。其中两个方法可以防止 passkey 被重放，每个方法都是一个单语句：`consumePasskeyChallenge()` 只发出一次挑战，而 `touchPasskey()` 仅在计数器增加时写入计数器，因此对于计数器为 6 和 5 的两个答案，先到达的那个较低的计数器会失败。使用 TypeORM 时，第一个是像 `DELETE ... RETURNING` 那样的 `consumeMagicLink()`，第二个是具有相同条件的 `update()`，在其 `where` 中计数受影响的行。
+
+契约套件仅在您列出 `passkeys` 契约时检查它，因此在 passkey 之前编写的存储仍然通过。从 `emptyStore()` 返回存储作为 `passkeys`，将其两个表添加到截断的表中，并命名契约：
+
+```typescript title="test/drizzle-authentication.store.e2e-spec.ts"
+for (const c of authenticationStoreContract(() => emptyStore(db), { contracts: ['passkeys'], concurrent: true, maxPending: 3 })) {
+  it(c.name, c.run);
+}
+
+```
 
 #### 添加魔术链接登录
 
-魔术链接允许客户从收件箱登录，无需密码。该包创建和检查链接；交付取决于您，通过 `MagicLinkHandler`。存储会像验证链接一样通过电子邮件发送给他们，使用自己的模板和邮件类：
+魔术链接允许客户从收件箱登录，无需密码。该包创建和检查链接；交付它们取决于您，通过一个 `MagicLinkHandler` 来实现。存储会像验证链接一样通过模板和自己的邮件类将邮件发送给他们：
 
 ```html
 <p><a href="{{ url }}">Sign in to the store</a></p>
@@ -1707,7 +2003,7 @@ export class MagicLinkMailer extends MagicLinkHandler {
 
 ```
 
-启用魔术链接：在 `AuthModule` 中的处理程序，以及选项中链接指向的 URL：
+启用魔术链接：在 `AuthModule` 中的处理器，以及选项中链接指向的 URL：
 
 ```typescript title="src/auth/auth.module.ts"
 providers: [
@@ -1728,9 +2024,9 @@ AuthenticationModule.forRootAsync({
 
 ```
 
-`MagicLinkService.create()` 生成一个随机的 256 位令牌，有效期 15 分钟，只能使用一次，并将链接传递给您的处理程序。它存储令牌的 SHA-256 哈希值，该哈希值与仅此浏览器交易 Cookie 持有的密钥（见下文）结合，因此从日志中读取或转发的链接不会找到任何内容，即使使用了伪造的 Cookie。使用 `bindToBrowser: false` 时，它只存储令牌的哈希值。该令牌作为 `token` 查询参数添加到 URL 中，否则您的代码永远不会看到它。
+`MagicLinkService.create()` 生成一个随机的 256 位令牌，有效期为 15 分钟，可使用一次，并将链接传递给您的处理器。它存储令牌的 SHA-256 哈希值，该哈希值与仅此浏览器交易 Cookie 持有的密钥组合（见下文），因此从日志中读取或转发的链接不会找到任何内容，即使使用了伪造的 Cookie。使用 `bindToBrowser: false` 时，它只存储令牌的哈希值。令牌作为 `token` 查询参数添加到 URL 中，否则您的代码永远不会看到它。
 
-将链接指向您 Web 应用的页面，而不是 API。该页面从其 URL 读取令牌并将其 POST 回去。邮件扫描器和链接预览会使用 GET 请求跟踪邮件中的链接，从而在客户点击之前用完令牌。该页面必须与 API 在同一站点：请求链接会设置一个 Cookie，浏览器会随令牌将其传回。
+将链接指向您 Web 应用的页面，而不是 API。该页面从其 URL 读取令牌并将其 POST 回去。邮件扫描器和链接预览会使用 GET 请求跟踪邮件中的链接，这会在客户点击之前消耗掉令牌。该页面必须与 API 在同一站点上：请求链接会设置一个 Cookie，浏览器会随令牌将其返回。
 
 ```typescript title="src/auth/magic-link.controller.ts"
 import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
@@ -1764,11 +2060,11 @@ export class MagicLinkController {
 
 ```
 
-- 请求路由会返回 202，无论地址是否有账户，账户仅在链接被使用后才创建。从其他站点页面发出的请求会收到 403，类似于登录：否则该页面可以为链接到其作者地址设置此浏览器的交易 Cookie，然后让客户打开它（登录 CSRF）。
-- `consume()` 消耗令牌，调用 `resolveUser()`，并通过 `SignInService` 为用户登录，后者设置了 Cookie，因此仍然适用双因素认证。`resolveUser()` 返回带有其存储的 `email` 的账户，并且只有当链接发送到的地址与该地址匹配（经过修剪、小写化和 Unicode NFC 比较）时，链接才会登录该账户。忽略重音或点的查找（如 MySQL 的默认排序规则）不能将一个邮箱分配给另一个客户的账户：`consume()` 返回 `null`。
-- 链接仅在请求它的浏览器中有效。`create()` 设置一个交易 Cookie，`__Host-magic_link_tx`，`consume()` 在查找任何内容之前拒绝没有该 Cookie 的令牌：它抛出一个 `MagicLinkError`，模块以 401 响应，其 `error` 是 `not_this_browser`，消息告知客户在请求它的浏览器中打开最新链接，或在此处请求新链接。否则，任何人都可以请求其自己的地址的链接，并让客户打开它，这将使客户的浏览器登录到攻击者的账户（登录 CSRF）。被拒绝的链接在请求它的浏览器中保持有效，并且响应不会透露任何关于令牌的信息，因为伪造的令牌也会得到相同的响应。该 Cookie 保留了浏览器请求的最近五个链接，因此点击“重新发送”然后打开第一封邮件的客户仍然已登录；早于这五个的链接将获得相同的 401。因此，在笔记本电脑上请求链接并在手机上打开邮件的客户将被告知在笔记本电脑上打开，或在手机上请求新链接，然后该链接在手机上有效；一个更希望链接本身在手机上生效的应用程序将在 `magicLink` 选项中设置 `bindToBrowser: false`。未知的、已使用和已过期的链接，以及处理程序拒绝的地址，都会获得控制器的一个通用响应：`consume()` 对所有这些返回 `null`，只有 `magic-link-refused` 事件会说明是哪一个。
-- 使用链接证明了地址，因此由链接创建的账户已验证。使用密码创建的账户不同，但其地址未经验证：链接证明了谁现在拥有该地址，而不是谁选择了密码，因此处理程序会以 403 拒绝它，而不是将其预先劫持的账户交给其所有者。一旦所有者使用了 [verification link](/security/authentication#verify-email-addresses) 或 [reset the password](/security/authentication#reset-forgotten-passwords)，魔术链接对该账户也有效。
-- `redirectTo` 仅在是相对路径（例如 `/orders`）时才能在往返中存活。
+- 请求路由无论地址是否有账户都会返回 202，账户仅在链接被使用后创建。从其他站点页面 POST 的请求会收到 403，因为登录会这样做：该页面否则可以为链接到其作者地址设置此浏览器的交易 Cookie，然后让客户打开它（登录 CSRF）。
+- `consume()` 销毁令牌，调用 `resolveUser()`，并通过 `SignInService` 为用户登录，该方法设置 Cookie，因此仍然适用双因素认证。`resolveUser()` 返回带有其存储的 `email` 的账户，并且只有当链接发送到的地址与链接的地址（经过修剪、小写和 Unicode NFC 比较）相同时，链接才会登录该账户。忽略重音或点的查找（如 MySQL 的默认排序规则），无法将一个邮箱分配给另一个客户的账户：`consume()` 返回 `null`。
+- 链接仅在请求它的浏览器中有效。`create()` 设置一个交易 Cookie，`__Host-magic_link_tx`，而 `consume()` 在查找任何内容之前会拒绝没有它的令牌：它抛出一个 `MagicLinkError`，模块用 401 响应它，其 `error` 是 `not_this_browser`，并且消息告诉客户在请求它的浏览器中打开最新链接，或者在此处请求新链接。否则任何人都可以为其自己的地址请求链接，并让客户打开它，这将使客户的浏览器登录到攻击者的账户（登录 CSRF）。被拒绝的链接在请求它的浏览器中保持有效，并且响应不会透露关于令牌的任何信息，因为虚构的令牌也会得到相同的响应。该 Cookie 保留了浏览器请求的最近五个链接，因此点击“重新发送”然后打开第一封邮件的客户仍然已登录；早于这五个的链接会获得相同的 401。因此，在笔记本电脑上请求链接并在手机上打开邮件的客户会被告知在笔记本电脑上打开，或者在手机上请求新链接，然后该链接在那里有效；一个更倾向于让链接本身在手机上工作的应用程序会在 `magicLink` 选项中设置 `bindToBrowser: false`。未知、已使用和过期的链接，以及处理器拒绝的地址，都会获得控制器的一个通用答案：`consume()` 对所有这些都返回 `null`，只有 `magic-link-refused` 事件会说明是哪一个。
+- 使用链接证明了地址，因此由链接创建的账户是已验证的。使用密码创建的账户不同，但其地址未经验证：链接证明了谁现在拥有该地址，而不是谁选择了密码，因此处理器会返回 403 而不是将其预先劫持的账户交给其所有者。一旦所有者使用了 [verification link](/security/authentication#verify-email-addresses) 或 [reset the password](/security/authentication#reset-forgotten-passwords)，魔术链接对该账户也有效。
+- `redirectTo` 仅在是相对路径，例如 `/orders` 时才能在往返过程中存活。
 
 使用 Zod 模式：
 
@@ -1794,9 +2090,416 @@ controllers: [
 
 ```
 
+#### 向魔术链接邮件添加登录代码
+
+链接仅对可以在请求处打开它的客户有帮助。他们在屏幕上输入的简短代码完成了其余部分：在笔记本电脑上开始登录，在手机上阅读邮件、移动应用程序以及没有链接可打开页面的 API。设置了 `code` 后，每封魔术链接邮件都包含这两者：
+
+```typescript title="src/app.module.ts"
+AuthenticationModule.forRootAsync({
+  useFactory: () => ({
+    // ...
+    magicLink: { url: `${process.env.APP_URL}/sign-in/magic`, code: true },
+  }),
+}),
+
+```
+
+处理器的 `send()` 现在会同时获得代码和链接。为其提供自己的模板，并根据是否存在代码来选择模板：一个已等待三个代码的地址将仅获得链接（见下文）。
+
+```html
+<p>Your sign-in code is <strong>{{ code }}</strong>.</p>
+<p>Or <a href="{{ url }}">sign in with this link</a>.</p>
+<p>Both work once, for 15 minutes. If you didn't ask for them, ignore this email.</p>
+
+```
+
+```typescript title="src/auth/magic-link.mailer.ts"
+@Injectable()
+export class MagicLinkMail implements Mailable<MagicLink> {
+  render({ url, code }: MagicLink) {
+    return {
+      subject: code ? `${code} is your sign-in code` : 'Your sign-in link',
+      template: code ? 'magic-link-code' : 'magic-link',
+      context: { url, code },
+    };
+  }
+}
+
+```
+
+当 Web 应用在请求电子邮件后显示代码字段，并提交客户输入的以及请求的地址时：
+
+```typescript title="src/auth/auth.dto.ts"
+export class SignInCodeDto {
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  code: string;
+}
+
+```
+
+```typescript title="src/auth/auth.schemas.ts"
+export const signInCodeSchema = z.object({ email: z.email(), code: z.string() });
+export type SignInCodeDto = z.infer<typeof signInCodeSchema>;
+
+```
+
+```typescript title="src/auth/magic-link.controller.ts"
+// The code from the email, typed in the browser that asked for it.
+@Post('code')
+@HttpCode(200)
+async code(@Body() body: SignInCodeDto) {
+  const result = await this.magicLinkService.consumeCode(body.email, body.code);
+  if (!result) {
+    throw new UnauthorizedException('Invalid or expired code');
+  }
+  return { redirectTo: result.redirectTo ?? '/', mfaRequired: result.session.mfa === 'pending' };
+}
+
+```
+
+`consumeCode()` 的回答与 `consume()` 一致：通过 `SignInService` 的会话，因此仍然适用双因素认证，或者通过 `null`，并附带一个说明原因的 `magic-link-refused` 事件。差异源于代码的简短性：
+
+- **一个电子邮件只登录一次。** 代码和链接相互消耗：先使用的那个失效，同时到达的代码和链接只登录一次。
+- **一个代码有五次猜测机会**，无论对错，在每次检查前计数，因此并行猜测的突发会得到五次检查且不会更多。之后，代码被拒绝为 `locked`，而同一电子邮件中的链接仍然有效。客户输入中的空格和连字符被忽略，无法成为代码的字符不计入计数。
+- **一个地址最多有三个等待中的代码。** 每个新代码是五次额外的猜测机会，因此超过三个后，`create()` 会单独发送链接，直到代码过期或登录。用完猜测机会的代码会保持其位置直到过期。使用默认设置，对于一个地址，是每 15 分钟 15 次猜测，针对六位数字代码。`code` 也接受一个对象 `{ length, maxAttempts, maxPerEmail }` 来更改这三个数字。
+- **代码仅在请求它的浏览器中有效**，就像其链接一样：`consumeCode()` 读取相同的事务 Cookie，没有它会抛出 `MagicLinkError`，而模块会以 `not_this_browser` 的方式回答。这阻止了有人偷看客户的肩膀或说服客户读出代码。它不阻止猜测：任何人都可以为别人的地址请求代码，并从自己的浏览器猜测，这就是上述两个限制的目的。
+- **节流器有自己的限制。** 启用 [Rate-limit sign-in](/security/authentication#rate-limit-sign-in) 后，请求路由对一个地址从一个 IP 地址在 15 分钟内限制为 3 个请求，而检查代码的路由受 `account` 限制，例如任何主体名称包含 `email` 的路由：每 15 分钟 5 个请求。这会减慢单个客户端的速度。包的两个限制是针对 IP 地址的。从多个 IP 地址，某人仍然可以使客户的地址保持三个等待代码，然后客户的电子邮件将单独携带链接。
+
+移动应用没有用于置入客户的 Cookie 会话。它转而用令牌交换代码，并在同一请求中发送第二因素：
+
+```typescript title="src/auth/auth.dto.ts"
+export class CodeTokenRequestDto extends SignInCodeDto {
+  @IsOptional()
+  @IsString()
+  totp?: string;
+
+  @IsOptional()
+  @IsString()
+  recoveryCode?: string;
+}
+
+```
+
+```typescript title="src/auth/auth.schemas.ts"
+export const codeTokenRequestSchema = signInCodeSchema.extend({
+  totp: z.string().optional(),
+  recoveryCode: z.string().optional(),
+});
+export type CodeTokenRequestDto = z.infer<typeof codeTokenRequestSchema>;
+
+```
+
+```typescript title="src/auth/tokens.controller.ts"
+import { MagicLinkService, TokenService } from '@nestjs/authentication';
+// ...
+constructor(
+  // ...
+  private readonly magicLinkService: MagicLinkService,
+) {}
+
+// The mobile app: the code from the email, and the customer's second factor if they have one.
+@Post('code')
+@HttpCode(200)
+async code(@Body() body: CodeTokenRequestDto) {
+  const tokens = await this.magicLinkService.exchangeCode(body.email, body.code, {
+    secondFactor: { code: body.totp, recoveryCode: body.recoveryCode },
+  });
+  if (!tokens) {
+    throw new UnauthorizedException('Invalid or expired code');
+  }
+  return tokens;
+}
+
+```
+
+- `exchangeCode()` 是使用电子邮件代码作为第一因素的 `TokenService.issue()`，而 `email-code` 是 `sign-in` 事件的 `method`。对于具有身份验证器的客户，没有 `totp` 的请求会收到相同的 401 错误，其中 `mfa_required` 是 [password route](/security/authentication#add-two-factor-authentication)，应用会要求身份验证器中的代码并再次发送请求。
+- **只有在颁发令牌时，电子邮件代码才被消耗**，因此它仍然对该第二次请求有效。但是，每个请求都算作其五次猜测机会中的一次，包括仅缺少第二因素的请求。
+- **应用会返回事务 Cookie**，该请求路由在应用请求电子邮件时设置的。保留 Cookie 的 HTTP 客户端会自动执行此操作；不保留的客户端可以发送其收到的 `Set-Cookie` 值作为其 `Cookie` 头部。一个客户端无法执行任一操作的应用会设置 `bindToBrowser: false`，这也允许链接在另一个设备上打开。
+
+代码在没有存储的情况下存储在内存中，由 `magicLinkCodes` 合约维护，只有设置了 `code` 的应用才需要。一旦您 [keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database)，请添加一个表：
+
+```typescript title="src/database/schema.ts"
+// The codes emailed with magic links: found by `key`, capped per `email`.
+export const magicLinkCodes = pgTable(
+  'magic_link_codes',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    hash: text('hash').notNull(),
+    linkId: text('link_id').notNull(),
+    email: text('email').notNull(),
+    attempts: integer('attempts').notNull(),
+    createdAt: at('created_at').notNull(),
+    expiresAt: at('expires_at').notNull(),
+  },
+  (table) => [
+    index('magic_link_codes_key_idx').on(table.key),
+    index('magic_link_codes_email_idx').on(table.email),
+    index('magic_link_codes_expires_at_idx').on(table.expiresAt),
+  ],
+);
+
+```
+
+然后在存储中实现 `MagicLinkCodeStore`，并将其注册为 `magicLinkCodes` 旁边其他合约之一：
+
+```typescript title="src/auth/drizzle-authentication.store.ts"
+import { type MagicLinkCodeRecord, type MagicLinkCodeStore } from '@nestjs/authentication';
+import { magicLinkCodes } from '../database/schema.js';
+// ...
+async saveMagicLinkCode(record: MagicLinkCodeRecord, maxPerEmail: number): Promise<boolean> {
+  // Insert, then count, each committed on its own (no transaction): every code counts itself
+  // and all those saved before it, so parallel requests can't all slip under the cap.
+  await this.db.insert(magicLinkCodes).values(record);
+  await this.trim(magicLinkCodes, record.createdAt);
+  const [{ count }] = await this.db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(magicLinkCodes)
+    .where(eq(magicLinkCodes.email, record.email));
+  if (count <= maxPerEmail) return true;
+  await this.db.delete(magicLinkCodes).where(eq(magicLinkCodes.id, record.id));
+  return false;
+}
+
+attemptMagicLinkCodes(key: string): Promise<MagicLinkCodeRecord[]> {
+  // UPDATE ... RETURNING: each of several parallel guesses gets its own count.
+  return this.db
+    .update(magicLinkCodes)
+    .set({ attempts: sql`${magicLinkCodes.attempts} + 1` })
+    .where(eq(magicLinkCodes.key, key))
+    .returning();
+}
+
+async deleteMagicLinkCode(id: string): Promise<void> {
+  await this.db.delete(magicLinkCodes).where(eq(magicLinkCodes.id, id));
+}
+
+```
+
+将 `typeof magicLinkCodes` 添加到 `trim()` 接受的表中。前两个方法是防止简短代码被猜测的机制。`saveMagicLinkCode()` 在计数前插入，如 `recordMfaFailure()` 所做，而 `attemptMagicLinkCodes()` 在返回代码的语句中添加猜测，而不是先读取后写入。使用 TypeORM，第一个是 `insert()`，一个 `countBy()` 和一个 `delete()`，每个独立，第二个是在查询构建器中使用 `update()` 和 `set({ attempts: () => 'attempts + 1' })` 的 `returning('*')`。
+
+存储会保留每个代码的哈希值，该哈希值使用浏览器事务 Cookie 中的密钥生成，因此仅有表本身不会向任何人提供六位数字供检查。使用 `bindToBrowser: false` 时，没有这样的密钥，任何读取表的任何人都可能在代码过期前推导出代码。
+
+合约套件仅在列出它时检查 `magicLinkCodes` 合约。从 `emptyStore()` 返回存储作为 `magicLinkCodes`，将表添加到它截断的内容中，并命名该合约：
+
+```typescript title="test/drizzle-authentication.store.e2e-spec.ts"
+for (const c of authenticationStoreContract(() => emptyStore(db), { contracts: ['magicLinkCodes'], concurrent: true, maxPending: 3 })) {
+  it(c.name, c.run);
+}
+
+```
+
+#### 将魔术链接交给移动应用
+
+移动应用的客户点击电子邮件中的链接时会进入浏览器，而不是应用，并且浏览器的会话 Cookie 对应用无效。交接将登录交还给应用，就像原生应用使用 OAuth (RFC 8252) 和 PKCE 进行登录一样：
+
+1. 应用生成一个随机 `code_verifier`，保留它，并请求带有回调 URL 和验证器 SHA-256 哈希（挑战）的链接。
+2. 链接像以前一样打开网页。该页面提交链接携带的内容，API 以将浏览器发送到何处进行回答：应用的 callback URL，附带一个一次性代码。
+3. 应用用代码、其验证器和客户的第二因素交换令牌。
+
+使用客户端的回调 URL 启用此功能。它需要 `accessToken`，该配置于 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)：
+
+```typescript title="src/app.module.ts"
+AuthenticationModule.forRootAsync({
+  useFactory: () => ({
+    // ...
+    handoff: {
+      // An https link the app has claimed (a universal link, an app link).
+      redirectUris: ['https://app.example.com/signed-in'],
+    },
+  }),
+}),
+
+```
+
+请求路由传递应用发送的内容，而第二个路由提供页面：
+
+```typescript title="src/auth/magic-link.controller.ts"
+import { MagicLinkService, Public, type HandoffRequest } from '@nestjs/authentication';
+// ...
+@Post()
+@HttpCode(202)
+async request(
+  @Body() body: EmailDto,
+  @Body('redirectTo') redirectTo?: string,
+  // From the mobile app: { redirectUri, codeChallenge, state }.
+  @Body('handoff') handoff?: HandoffRequest,
+) {
+  await this.magicLinkService.create(body.email, { redirectTo, handoff });
+}
+
+// Called by the page that a link made for the app opens, with what the link's URL carries.
+@Post('hand-off')
+@HttpCode(200)
+async handOff(@Body('token') token: string, @Body('handoff') handoff: HandoffRequest) {
+  const result = await this.magicLinkService.handOff(token, handoff);
+  if (!result) {
+    throw new UnauthorizedException('Invalid or expired link');
+  }
+  return { redirectTo: result.redirectUri };
+}
+
+```
+
+为应用生成的链接比 `token` 多三个查询参数：`redirect_uri`、`code_challenge`，以及如果应用发送了，则有 `state`。页面通过这些参数区分这两种链接，并按找到的方式将其回传：
+
+```typescript title="magic.ts"
+const params = new URLSearchParams(location.search);
+const token = params.get('token');
+const redirectUri = params.get('redirect_uri');
+
+if (redirectUri) {
+  // A link the mobile app asked for: hand the sign-in back to it.
+  const handoff = {
+    redirectUri,
+    codeChallenge: params.get('code_challenge'),
+    state: params.get('state') ?? undefined,
+  };
+  const { redirectTo } = await post('/auth/magic-link/hand-off', { token, handoff });
+  location.href = redirectTo;
+} else {
+  const { redirectTo } = await post('/auth/magic-link/consume', { token });
+  location.href = redirectTo;
+}
+
+```
+
+应用使用 `?code=...&state=...` 打开，并交换代码：
+
+```typescript title="src/auth/auth.dto.ts"
+export class HandoffTokenRequestDto {
+  @IsString()
+  code: string;
+
+  @IsString()
+  codeVerifier: string;
+
+  @IsOptional()
+  @IsString()
+  totp?: string;
+
+  @IsOptional()
+  @IsString()
+  recoveryCode?: string;
+}
+
+```
+
+```typescript title="src/auth/auth.schemas.ts"
+export const handoffTokenRequestSchema = z.object({
+  code: z.string(),
+  codeVerifier: z.string(),
+  totp: z.string().optional(),
+  recoveryCode: z.string().optional(),
+});
+export type HandoffTokenRequestDto = z.infer<typeof handoffTokenRequestSchema>;
+
+```
+
+```typescript title="src/auth/tokens.controller.ts"
+import { HandoffService, TokenService } from '@nestjs/authentication';
+// ...
+constructor(
+  // ...
+  private readonly handoffService: HandoffService,
+) {}
+
+// The mobile app: the code it was opened with, the verifier it kept, and the second factor.
+@Post('handoff')
+@HttpCode(200)
+async handoff(@Body() body: HandoffTokenRequestDto) {
+  const tokens = await this.handoffService.exchange(body.code, body.codeVerifier, {
+    secondFactor: { code: body.totp, recoveryCode: body.recoveryCode },
+  });
+  if (!tokens) {
+    throw new UnauthorizedException('Invalid or expired code');
+  }
+  return tokens;
+}
+
+```
+
+在应用端，验证器是 base64url 编码的 32 个随机字节，挑战是该文本的 base64url SHA-256 哈希。API 不接受其他类型的挑战：
+
+```typescript
+const base64url = (bytes: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+const codeVerifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+const codeChallenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier)));
+
+await post('/auth/magic-link', {
+  email,
+  handoff: { redirectUri: 'https://app.example.com/signed-in', codeChallenge, state },
+});
+
+```
+
+- **回调 URL 必须完全列出。** 如果 `redirectUri` 与 `handoff.redirectUris` 不完全匹配，当应用请求和页面回传时都会返回 400，在检查链接之前发生。没有前缀或通配符，端口也需要计算，因此命令行工具监听固定的端口。
+- **为应用生成的链接不能成为 Cookie 会话，反之亦然。** 它存储在其令牌下，连同回调 URL、挑战和状态，因此 `handOff()` 仅使用应用请求的值找到它，而 `consume()` 永远找不到它。页面不能将代码发送到其他任何地方，调用两者中的错误项不会消耗任何资源。
+- **此类链接在任何浏览器中打开。** 它不设置事务 Cookie：邮件在客户阅读的任何地方打开，而应用的验证器将登录与请求的应用关联起来。
+- **没有验证器，代码一文不值。** `exchange()` 对验证器进行哈希，并将其与登录开始时的挑战进行比较。使用另一个验证器提供的代码将失效，因为提供者不是该代码所针对的应用，并且同时提交多次代码只会颁发一次令牌。
+- **第二因子在同一请求中提供。** 对于具有认证器的客户，没有 `totp` 的交换会返回 401 和 `mfa_required`，并且相同的代码可以再次使用。代码有效期为 5 分钟（`handoff.ttl`），足够输入。
+- **直到交换完成，没有人登录。** `handOff()` 不创建会话也不设置 Cookie。`sign-in` 事件来自 `exchange()`，其 `method` 为 `magic-link`，拒绝的交换是一个 `handoff-refused` 事件，其原因可能是 `unknown`、`expired` 或 `verifier`。
+
+PKCE 保护了应用自身启动的登录。当其他人请求链接时，它没有帮助：请求客户地址的链接的人持有验证器，如果客户打开该链接，仅回调 URL 决定谁接收代码。因此，`redirectUris` 中列出的内容很重要。您的应用声称的 `https:` 链接只能到达您的应用。您自己的方案，例如 `com.example.app:/signed-in`，可以由设备上的任何应用注册，而回环地址，例如命令行工具的 `http://127.0.0.1:8123/callback`，由监听该地址的任何进程响应。两者都接受；其他任何地方的纯 `http:`、片段以及诸如 `javascript:` 的方案在启动时都会失败。
+
+设置了 [`magicLink.code`](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) 后，相同的电子邮件携带一个代码，并且更愿意将代码输入到应用中的客户会这样做：链接和代码仍然相互消耗。
+
+`HandoffService` 与魔术链接无关。`start(userId, handoff)` 为您自行验证了第一因子的用户生成代码，例如在系统浏览器页面上输入的密码，并返回回调 URL 以将浏览器发送到目标位置。`check(handoff)` 在您开始之前验证了客户端发送的内容。
+
+交接代码在有存储之前保留在内存中，由 `handoffs` 契约维护，只有配置了 `handoff` 的应用才需要。一旦您 [keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database)，请添加一个表：
+
+```typescript title="src/database/schema.ts"
+// Sign-ins being handed to a token client, by the SHA-256 of the code.
+export const handoffs = pgTable(
+  'handoffs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    codeChallenge: text('code_challenge').notNull(),
+    method: text('method'),
+    createdAt: at('created_at').notNull(),
+    expiresAt: at('expires_at').notNull(),
+  },
+  (table) => [index('handoffs_expires_at_idx').on(table.expiresAt)],
+);
+
+```
+
+然后在存储中实现 `HandoffStore`，并将其注册为 `handoffs` 旁边与其他契约：
+
+```typescript title="src/auth/drizzle-authentication.store.ts"
+import { type HandoffRecord, type HandoffStore } from '@nestjs/authentication';
+import { handoffs } from '../database/schema.js';
+// ...
+async saveHandoff(record: HandoffRecord): Promise<void> {
+  await this.db.insert(handoffs).values(record);
+  await this.trim(handoffs, record.createdAt);
+}
+
+// Reads without taking: an exchange that lacks its second factor leaves the code for the next request.
+async getHandoff(id: string): Promise<HandoffRecord | undefined> {
+  const [row] = await this.db.select().from(handoffs).where(eq(handoffs.id, id));
+  return row && withoutNulls(row);
+}
+
+async consumeHandoff(id: string): Promise<HandoffRecord | undefined> {
+  // DELETE ... RETURNING: of two requests with the same code, one gets the row.
+  const [row] = await this.db.delete(handoffs).where(eq(handoffs.id, id)).returning();
+  return row && withoutNulls(row);
+}
+
+```
+
+将 `typeof handoffs` 添加到 `trim()` 接受的表中。使用 TypeORM，这三者是一个 `insert()`，一个 `findOneBy()`，以及与 `consumeMagicLink()` 相同的 `DELETE ... RETURNING`。契约套件仅在您列出它时检查 `handoffs` 契约，例如 `magicLinkCodes`：从 `emptyStore()` 返回 `handoffs` 存储，将表添加到其截断的列表中，并命名契约。
+
 #### 让客户管理会话
 
-会话存储在服务器上，因此客户可以看到他们登录了哪里，并结束任何会话。为了区分这些会话，请记录每个会话所属的浏览器。`session.metadata` 在客户使用密码、Google 或魔术链接登录时运行，其返回值与新会话一起存储：
+会话存储在服务器上，因此客户可以看到他们登录的位置并结束任何会话。为了区分这些会话，记录每个会话所属的浏览器。`session.metadata` 在客户使用密码、Google 或魔术链接登录时运行，它返回的内容与新会话一起存储：
 
 ```typescript title="src/app.module.ts"
 AuthenticationModule.forRootAsync({
@@ -1874,11 +2577,11 @@ export class SessionsController {
 
 ```
 
-- 会话 ID 是 Cookie 令牌的 SHA-256 哈希值。将其显示给所有者是安全的，因为不能从一个 Cookie 推导出另一个。`revoke()` 接收用户和 ID，并且只结束属于他们的会话，因此 URL 中的 ID 不能结束另一个客户的会话。
-- `sign-out` 是 `@Public()`，类似于 [two-factor authentication](/security/authentication#add-two-factor-authentication) 中的 `verify`，因此从未完成第二因子的客户仍可以注销。`signOut()` 在此浏览器 Cookie 中结束会话并清除 Cookie。如果没有会话，它返回 `false`，并且路由返回 401：这里的 bearer 令牌不会注销任何内容。
-- `signOutEverywhere()` 结束所有会话，并在应用程序颁发时，结束用户的每个刷新令牌，并清除此浏览器的 Cookie。已颁发的访问令牌在过期前保持有效，这就是它们只持续 15 分钟的原因。
+- 会话 ID 是 Cookie 令牌的 SHA-256 哈希。向所有者显示它们是安全的，因为不能从一个 Cookie 推导出另一个。`revoke()` 同时接收用户和 ID，并且只结束属于他们的会话，因此来自 URL 的 ID 不能结束另一个客户的会话。
+- `sign-out` 是 `@Public()`，类似于 [two-factor authentication](/security/authentication#add-two-factor-authentication) 中的 `verify`，因此从未完成第二因子的客户仍可以注销。`signOut()` 在此浏览器 Cookie 中结束会话并清除 Cookie。如果没有会话，它返回 `false`，并且路由返回 401：这里的 bearer 令牌不注销任何内容。
+- `signOutEverywhere()` 结束所有会话，并在应用颁发时，结束用户的每个刷新令牌，并清除此浏览器的 Cookie。已颁发的访问令牌在过期前保持有效，这就是它们只持续 15 分钟的原因。
 
-移动应用通过撤销其刷新令牌注销一个设备。向 `TokensController` 添加一个路由。`TokenService.revoke()` 结束令牌的家族：令牌、其前驱和其后继：
+移动应用通过撤销其刷新令牌注销一个设备。向 `TokensController` 添加一个路由。`TokenService.revoke()` 结束令牌家族：该令牌、其前驱和其后继：
 
 ```typescript title="src/auth/tokens.controller.ts"
 // Signs the mobile app out on this device. Unknown tokens get the same
@@ -1891,7 +2594,7 @@ async revoke(@Body('refreshToken') refreshToken: string) {
 
 ```
 
-注册控制器。这是教程中所有凭证提供者和处理程序的完成模块：
+注册控制器。这是完成的模块，包含教程中的每个凭证提供者和处理器：
 
 ```typescript title="src/auth/auth.module.ts"
 import { Module } from '@nestjs/common';
@@ -1938,7 +2641,7 @@ export class AuthModule {}
 
 ```
 
-每当权限发生变化时（例如密码更改或客户成为工作人员后），都轮换会话：`SignInService.rotateSession()` 为此浏览器的会话分配一个新 ID 并设置新 Cookie；`completeMfa()` 已经执行此操作。当浏览器没有会话或在此期间丢失会话时，它解析 `null`，并且不设置 Cookie：全局注销、密码重置或先轮换的另一个请求。
+每当权限发生变化时，例如密码更改或客户成为员工时，轮换会话：`SignInService.rotateSession()` 为此浏览器会话设置了新的 id 并设置了新的 Cookie；`completeMfa()` 已经执行了此操作。当浏览器没有会话或在此期间丢失会话时，它会解析 `null` 且不设置 Cookie：在所有地方注销、密码重置或先轮换了它的其他请求。
 
 #### 速率限制登录
 
@@ -1949,7 +2652,7 @@ $ npm i --save @nestjs/throttler
 
 ```
 
-仅按 IP 地址限制是不够精细的，因为同一网络地址后的客户会共享该限制，因此无法设置足够低的限制来阻止一个客户端猜测一个账户。请使用两个 [throttler definitions](/security/rate-limiting#多重限流器定义)；每个请求都计入两者。`default` 按 IP 地址在每个路由上计数。`account` 按电子邮件和 IP 地址在请求体中指定账户的任何位置计数：
+仅按 IP 地址限制对于登录来说过于粗略。位于同一网络地址的客户会共享它，因此它不能足够低以阻止一个客户端猜测一个账户。使用两个 [throttler definitions](/security/rate-limiting#多重限流器定义)；每个请求都计入两者。`default` 按 IP 地址在每个路由上计数。`account` 按电子邮件和 IP 地址在请求体中指定账户的任何地方计数：
 
 ```typescript title="src/auth/account-email.ts"
 /** The address the request body names, trimmed, lowercased and in Unicode NFC, or `''`. */
@@ -1993,11 +2696,11 @@ export class AppModule {}
 
 ```
 
-该守卫在验证之前运行，因此 `accountEmail()` 检查 `email` 是否为字符串。`normalizeIp()` 按其 `/64` 前缀分组 IPv6 地址，就像节流器自身的跟踪器所做的那样，这样客户端就不能为其子网中的每个地址获得一个新的计数器。
+守卫在验证之前运行，因此 `accountEmail()` 检查 `email` 是否为字符串。`normalizeIp()` 按其 `/64` 前缀分组 IPv6 地址，就像节流器自身的跟踪器所做的那样，这样客户端就不能为其子网中的每个地址获得一个新的计数器。
 
-该守卫在根模块中注册，因此它在认证守卫之前运行。全局守卫按模块顺序运行，根模块排在最前面。这意味着猜测的 bearer token 也会计入限制，而不仅仅是返回 401 错误。
+守卫在根模块中注册，因此它在认证守卫之前运行。全局守卫按模块顺序运行，根模块排在最前面。这意味着猜测的 bearer 令牌也会计入限制，而不仅仅是返回 401。
 
-最后，收紧检查密码或发送电子邮件的路由的限制。每个 `@Throttle()` 按路由计数，并设置两个限制：按 IP 地址和按账户：
+最后，收紧检查密码或发送电子邮件的路由的限制。每个 `@Throttle()` 按路由计数，并设置了两个限制：按 IP 地址和按账户：
 
 ```typescript title="src/auth/auth.controller.ts"
 @Throttle({
@@ -2044,23 +2747,23 @@ import { accountEmail } from './account-email.js';
 
 ```
 
-`Throttle`、`SkipThrottle`、`minutes` 和 `hours` 从 `@nestjs/throttler` 导入。按 IP 地址的限制是一个判断，因为办公室和移动运营商会将许多客户置于一个地址后。`account` 限制适用于请求体包含 `email` 的每个路由，限制为每 15 分钟 5 个请求，除非该路由设置了自己的限制；`@SkipThrottle({ account: true })` 会排除某个路由。
+`Throttle`、`SkipThrottle`、`minutes` 和 `hours` 从 `@nestjs/throttler` 导入。按 IP 地址的限制是一个判断，因为办公室和移动运营商会将许多客户置于一个地址后。`account` 限制适用于请求体包含 `email` 的每个路由，限制为每 15 分钟 5 个请求，除非路由设置了自己的；`@SkipThrottle({ account: true })` 将某个路由排除在外。
 
-- `forgot` 按地址计数，无论 IP 地址如何，这样任何人都不能从一个 IP 地址或多个 IP 地址向客户的收件箱中填充重置链接。消耗该限制的人只会延迟客户自己的请求：他们引起的链接已发送到客户，任何一个都有效。
-- 魔术链接请求将电子邮件和 IP 地址绑定在一起。链接仅在请求它的浏览器中有效，因此仅按地址的限制会允许任何人从自己的浏览器使用客户的链接，从而阻止客户登录。
-- 注册时会为新地址命名，因此会跳过 `account` 限制，而按 IP 地址的限制会起到作用。否则，几次密码验证失败的客户将被拒绝。
+- `forgot` 按地址计数，无论 IP 地址如何，因此没有人可以从一个 IP 地址或多个 IP 地址向客户的收件箱中填充重置链接。消耗该限制的人只会延迟客户自己的请求：他们引起的链接已发送给客户，任何一个都有效。
+- 魔术链接请求将电子邮件和 IP 地址保持在一起。链接仅在请求它的浏览器中有效，因此仅按地址的限制会允许任何人从自己的浏览器使用客户的链接，从而阻止客户登录。
+- 注册时每次都会指定一个新的地址，因此它会跳过 `account` 限制，而按 IP 地址的限制会完成工作。否则，几次密码验证失败的客户将被拒绝。
 
-双因素代码不需要单独的节流：该包在任何 IP 地址、路由或传输中，在 5 次失败后锁定账户代码。`POST /auth/password/reset` 也是如此：猜测的 token 消耗一次查找，而其组合有 2^256 种。
+双因素代码不需要单独的节流：该包在 5 次失败后，无论来自哪个 IP 地址、路由或传输，都会锁定账户的代码。`POST /auth/password/reset` 也是如此：一个猜测的令牌花费一次查找，而它们的数量是 2^256。
 
-> info **提示** 在负载均衡器或反向代理后，每个请求似乎都来自代理。启用 `trust proxy`，如节流器 [Proxies](/security/rate-limiting#代理) 部分所述，以便跟踪器可以看到客户端地址。
+> info **提示** 在负载均衡器或反向代理后，每个请求似乎都来自代理。启用 `trust proxy`，如节流器的 [Proxies](/security/rate-limiting#代理) 部分所述，以便跟踪器看到客户端地址。
 
-#### 将会话和 token 保存在数据库中
+#### 将会话和令牌保存在数据库中
 
-该包存储的所有内容到目前为止都存在于内存中：会话、刷新令牌、认证器和恢复代码，以及待处理的链接和登录。重启时会丢失，并且 API 的第二个实例看不到它。该包本身不与您的数据库通信。它描述了其存储的内容为六个接口：`SessionStore`、`RefreshTokenStore`、`MfaStore`、`MagicLinkStore`、`OidcStateStore` 和 `EmailTokenStore`，您的应用程序使用已有的数据库访问来实现它们，然后注册该实现。
+该包存储的所有内容到目前为止都存在于内存中：会话、刷新令牌、认证器和恢复代码，以及待处理的链接和登录。重启时会丢失，API 的第二个实例也看不到它。该包本身不与您的数据库通信。它描述了它存储的内容为六个接口：`SessionStore`、`RefreshTokenStore`、`MfaStore`、`MagicLinkStore`、`OidcStateStore` 和 `EmailTokenStore`，您的应用程序使用现有的数据库访问实现它们，然后注册该实现。
 
-此步骤展示了两次实现，用于该系列教程使用的两个 ORM：首先是 Drizzle（教程的路径），然后在步骤末尾的“使用 TypeORM”下，为 ORM 是 TypeORM 的应用程序使用相同的存储。选择其中一个。
+此步骤展示了两次实现，用于该系列教程使用的两个 ORM：首先是 Drizzle（教程的路径），然后在步骤末尾的“使用 TypeORM”下，为使用 TypeORM 的 ORM 的应用程序使用相同的存储。选择其中一个。
 
-该存储使用 Drizzle 通过 [`@nestjs/drizzle`](https://docs.nestjs.com/data/drizzle) 与 PostgreSQL 配合使用，此步骤假设您的应用程序已具备此功能。`DrizzleModule` 从数据库 URL 打开一个 `pg` 池并提供 Drizzle 数据库，并在应用程序关闭时关闭该池，前提是该包已完成其仍在进行中的工作（例如，一个重置链接正在发送中）。将 URL 添加到 `.env`，并在 `AppModule` 中注册模块：
+该存储使用 Drizzle 通过 [`@nestjs/drizzle`](https://docs.nestjs.com/data/drizzle) 与 PostgreSQL 配合使用，此步骤假设您的应用程序已经具备。`DrizzleModule` 从数据库 URL 打开一个 `pg` 池并提供 Drizzle 数据库，并在应用程序关闭时关闭该池，前提是该包已完成其正在进行的工作（例如，一个正在发送的重置链接）。将 URL 添加到 `.env`，并在 `AppModule` 中注册模块：
 
 ```bash
 DATABASE_URL=postgres://localhost:5432/store
@@ -2211,8 +2914,8 @@ export const emailTokens = pgTable(
 
 ```
 
-- 会话、令牌和链接以 Cookie 和电子邮件值的 SHA-256 哈希形式存储；TOTP 密钥以您的密钥加密到达（参见 [two-factor authentication](/security/authentication#add-two-factor-authentication)）；恢复代码以 scrypt 哈希到达。这些表中的任何内容都不能被重放。
-- `revoked` 位于每个刷新令牌上，而不是在家族表中：当其任何令牌被撤销时，该家族即被视为已撤销。这涵盖了在撤销后通过丢失竞速的刷新保存的令牌。
+- 会话、令牌和链接以 Cookie 和电子邮件值的 SHA-256 哈希形式存储，TOTP 密钥使用您的密钥加密到达（参见 [two-factor authentication](/security/authentication#add-two-factor-authentication)），恢复代码使用 scrypt 哈希到达。这些表中的任何内容都不能被重放。
+- `revoked` 在每个刷新令牌上而不是在家庭表上：当其任何令牌被撤销时，该家庭即被视为已撤销。这涵盖了在撤销后通过丢失竞速的刷新保存的令牌。
 
 从模式生成迁移，并应用它：
 
@@ -2239,7 +2942,7 @@ Using 'pg' driver for database querying
 
 ```
 
-现在是存储。它像任何其他提供者一样：它注入 Drizzle 数据库，使用 Drizzle 的查询构建器实现六个接口，并通过其构造函数向该包的 `AuthenticationStorage` 注册自身：
+现在是存储。它像任何其他 **提供者** 一样：它注入 Drizzle 数据库，使用 Drizzle 的查询构建器实现六个接口，并在构造函数中将其注册到包的 `AuthenticationStorage`：
 
 ```typescript title="src/auth/drizzle-authentication.store.ts"
 import { Injectable } from '@nestjs/common';
@@ -2260,7 +2963,7 @@ import {
   type TotpRecord,
 } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, desc, eq, gt, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   emailTokens,
@@ -2348,7 +3051,15 @@ export class DrizzleAuthenticationStore
 
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
     await this.db.insert(refreshTokens).values(record);
-    await this.db.delete(refreshTokens).where(lte(refreshTokens.familyExpiresAt, record.createdAt));
+    // Locked in id order, like the revocations: otherwise revoking an expired family, which
+    // this deletes, can deadlock with it.
+    const expired = this.db
+      .select({ id: refreshTokens.id })
+      .from(refreshTokens)
+      .where(lte(refreshTokens.familyExpiresAt, record.createdAt))
+      .orderBy(refreshTokens.id)
+      .for('update');
+    await this.db.delete(refreshTokens).where(inArray(refreshTokens.id, expired));
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
@@ -2362,7 +3073,7 @@ export class DrizzleAuthenticationStore
   }
 
   async revokeRefreshTokenFamily(familyId: string): Promise<void> {
-    await this.db.update(refreshTokens).set({ revoked: true }).where(eq(refreshTokens.familyId, familyId));
+    await this.revokeRefreshTokens(eq(refreshTokens.familyId, familyId));
   }
 
   async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
@@ -2375,7 +3086,17 @@ export class DrizzleAuthenticationStore
   }
 
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    await this.db.update(refreshTokens).set({ revoked: true }).where(eq(refreshTokens.userId, userId));
+    await this.revokeRefreshTokens(eq(refreshTokens.userId, userId));
+  }
+
+  /**
+   * Locks the rows in id order before updating them. Parallel refreshes of a reused token each
+   * revoke the family, and two multi-row UPDATEs that lock the same rows in different orders
+   * deadlock: the loser would answer with a 500 instead of a 401.
+   */
+  private async revokeRefreshTokens(rows: SQL): Promise<void> {
+    const locked = this.db.select({ id: refreshTokens.id }).from(refreshTokens).where(rows).orderBy(refreshTokens.id).for('update');
+    await this.db.update(refreshTokens).set({ revoked: true }).where(inArray(refreshTokens.id, locked));
   }
 
   // Authenticators, recovery codes and failed attempts
@@ -2536,7 +3257,7 @@ function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
 
 ```
 
-将其添加到 `AuthModule` 的提供者中，就像凭证提供者和处理器一样。在构造函数中注册就足够了：Nest 在启动时创建提供者，在第一个请求之前。
+将其添加到 `AuthModule` 的 **提供者** 中，就像凭证 **提供者** 和处理程序一样。在构造函数中注册就足够了：Nest 在启动时，在第一个 **请求** 之前创建该 **提供者**。
 
 ```typescript title="src/auth/auth.module.ts"
 import { DrizzleAuthenticationStore } from './drizzle-authentication.store.js';
@@ -2549,7 +3270,7 @@ providers: [
 
 ```
 
-启动时，在提供者链和处理程序之后，模块会记录每种状态的存储位置：
+在启动时，在 **提供者** 链和处理程序之后，**模块** 会记录每种状态的存储位置：
 
 ```bash
 LOG [AuthenticationModule] AuthenticationRegistry: providers SessionAuth, JwtAuth; handlers EmailVerificationMailer (emailVerification), PasswordResetMailer (passwordReset), MagicLinkMailer (magicLink), AccountLinker (oidc)
@@ -2557,14 +3278,14 @@ LOG [AuthenticationModule] AuthenticationStorage: DrizzleAuthenticationStore
 
 ```
 
-- **一个提供者或多个。** `registerSource()` 按名称接收接口，因此一个类可以实现所有六个，如此处所示，或者多个类可以拆分它们：一个 `RedisSessionStore` 注册 `sessions`，而该类注册其余五个。对同一名称的第二个存储在启动时失败，并命名这两个类。
-- **某些方法必须是单个语句。** 决定某事只执行一次的逻辑是一个单一的条件语句，绝不是先读取后写入。`touchSession()` 只更新仍然存在的会话，因此一个请求与登出竞争时不会恢复会话。`deleteSession()` 解析是否删除了行，因此对于一个会话的两次轮换，或一次轮换和一次登出，恰好有一个获胜。`markRefreshTokenUsed()`、`claimTotpStep()` 和 `consumeRecoveryCode()` 计数它们更改的行，这三个 `consume` 方法是一个 `DELETE … RETURNING`。`saveTotp()` 与 `greatest()` 保留更大的时间步长，这是存储手动写入 SQL 的唯一地方。`recordMfaFailure()` 先插入后计数，不在事务中，因此并行猜测的突发无法全部看到低计数。存储接口的每个方法都在其文档注释中说明了其规则以及它防止的竞争。
-- **记录活动是尽力而为的。** 如果 `touchSession()` 失败（锁超时、只读副本），请求和登出仍然成功。会话被保留，`lastActiveAt` 不移动，除非后续请求记录活动，否则会话在之前的截止日期时处于空闲状态。每次失败都会发出一个 `session-touch-failed` 事件；日志在失败开始时记录一个警告，在持续期间不记录任何内容，在下一次成功触达时记录一行及其计数。
-- **表保持有界。** 任何人都可以请求一个魔术链接或重置链接，因此每次保存都会删除已过期的记录，并且在表中超过 100,000 条待处理记录时，先过期的记录会被删除。已过期的会话和刷新令牌家族会在写入新记录时被清除。
-- **密码重置和电子邮件验证保持不变地工作。** 它们的链接现在是 `email_tokens` 中的行，并且它们的邮件发送仍然通过 `@nestjs/mail` 发送。
-- **生产环境拒绝内存。** 当 `NODE_ENV` 设置为 `production` 时，如果配置的功能使用的存储未注册，模块将不会启动，并且会命名需要实现的接口。每个功能只需要它使用的存储：`MfaStore` 仅使用 `mfa`，而当刷新令牌开启时，`RefreshTokenStore` 仅使用 `accessToken`。[The store contract](/security/authentication#the-store-contract) 列出了它们。一个未被任何配置功能使用的存储会在第一次读取时失败。模块选项中的 `allowInMemoryStorage: true` 无论如何都在内存中运行，但每次重启或部署都会使所有用户登出并忘记已注册的认证器，实例之间互不共享任何信息。
+- **一个 **提供者** 或多个。**IC_842** 按名称接收接口，因此一个类可以实现所有六个，如此处所示，或者多个类可以拆分它们：一个 **装饰器** 注册 `sessions`，该类注册其余五个。为相同名称的第二个存储在启动时失败，因为两个类都命名了。
+- **一些方法必须是单语句。** 决定某事只工作一次的任何内容都是一个单一的条件语句，绝不是先读取后写入。`touchSession()` 只更新仍然存在的 **会话**，因此一个与注销竞争的 **请求** 不会恢复 **会话**。`deleteSession()` 解析是否删除了行，因此对于一个 **会话** 的两次轮换，或一次轮换和一次注销，恰好有一个获胜。⟦IC_847**、**IC_848** 和 **IC_849** 计数它们更改的行，这三个 `consume` 方法是一个 `DELETE … RETURNING`。`saveTotp()` 保留与 `greatest()` 较大的时间步长，这是存储手动编写 SQL 的唯一地方。`recordMfaFailure()` 先插入后计数，不在事务中，因此并行猜测的突发无法全部看到低计数。存储接口的每个方法都在其文档注释中说明了其规则以及它防止的竞争。
+- **记录活动是尽力而为的。** 如果 `touchSession()` 失败（锁超时、只读副本），**请求** 和注销仍然成功。**会话** 被保留，`lastActiveAt` 不移动，除非后续 **请求** 记录活动，否则 **会话** 在其先前截止日期时处于空闲状态。每次失败都会发出一个 `session-touch-failed` 事件；当失败开始时日志会收到一个警告，持续期间没有记录，在下一次成功触碰时记录一行计数。
+- **表保持有界。** 任何人都可以请求一个魔术链接或重置链接，因此每次保存都会删除已过期的内容，并且在表中超过 100,000 个待处理行时，先过期的将被删除。已过期的 **会话** 和刷新令牌家族在写入新记录时被清除。
+- **密码重置和电子邮件验证保持不变地工作。** 它们的链接现在是 `email_tokens` 中的行，并且它们的邮件器仍然通过 `@nestjs/mail` 发送它们。
+- **生产环境拒绝内存。** 当 `NODE_ENV` 设置为 `production` 时，如果配置的特性使用的存储未注册，并且未命名要实现的接口，则 **模块** 不会启动。每个特性只需要它使用的存储：`MfaStore` 仅使用 `mfa`，并且在刷新令牌开启时 `RefreshTokenStore` 仅使用 `accessToken`。[The store contract](/security/authentication#the-store-contract) 列出了它们。一个未被任何配置的特性使用的存储会在第一次读取时失败。**模块** 中的 `allowInMemoryStorage: true` 无论如何都在内存中运行，但每次重启或部署都会使所有人注销并忘记已注册的认证器，实例之间不共享任何内容。
 
-如果您的用户位于同一数据库中，`getSession()` 可以在同一个查询中读取每个会话的用户，并将其作为 `extra` 传递，该 `SessionAuth` 的 `validate()` 接收：每个请求一次读取而不是两次。使用 `sessionExtra` 键放在 `user` 旁边（`users` 和 `toUser()` 分别代表您的表和排除密码哈希的映射）：
+如果您的用户位于同一数据库中，`getSession()` 可以在同一个 **查询** 中读取每个 **会话** 的用户，并将其作为 `extra` 传递，该 **请求** 由 `SessionAuth` 的 `validate()` 接收：每个 **请求** 一次读取而不是两次。使用 `sessionExtra` 键在 `user` 旁边进行类型定义（`users` 和 `toUser()` 代表您自己的表和省略密码哈希的映射）：
 
 ```typescript title="src/auth/auth-types.ts"
 import type { User } from '../users/user.js';
@@ -2598,9 +3319,9 @@ validate(session: SessionRecord) {
 
 ```
 
-`extra` 绝不存储：`createSession()` 从未接收它，轮换时会排除它，`listUserSessions()` 不应设置它。它也不会暴露：`@CurrentSession()`、`request.session` 和 `AuthenticationContext.session` 在不包含它的情况下携带会话，因此处理程序所需的任何内容都包含在用户 `validate()` 返回中。不要将用户复制到会话行，而是进行连接：当用户更改时，复制的数据会过期。
+`extra` 从不被存储：`createSession()` 从未接收到它，轮换会省略它，并且 `listUserSessions()` 不应设置它。它也不会暴露：⟦IC_878**、**IC_879** 和 **IC_880** 在不包含它的情况下携带 **会话**，因此处理程序所需的任何内容都包含在用户 `validate()` 返回中。不要将用户复制到 **会话** 行上，而是进行连接：当用户更改时，副本会过期。
 
-该包以测试的形式提供其规则。`authenticationStoreContract()` 从 `@nestjs/authentication/testing` 返回可与任何测试运行器配合工作的测试用例，而 `concurrent: true` 添加了竞争条件：一个令牌的并行刷新、一个代码或链接的并行使用、失败代码的突发、一个登出与请求竞争、一个会话的并行删除，以及一次轮换与登出或另一次轮换竞争。在 PGlite 上运行它们，在调用真正竞争的地方在 PostgreSQL 上运行：
+该包以测试的形式提供其规则。`authenticationStoreContract()` 来自 `@nestjs/authentication/testing` 返回可与任何测试运行器配合工作的测试用例，而 `concurrent: true` 添加了竞争条件：一个令牌的并行刷新、一个代码或链接的并行使用、失败代码的突发、一个与 **请求** 竞争的注销、一个 **会话** 的并行删除，以及一次轮换与注销或另一次轮换的竞争。在 PGlite 上运行它们，在调用真正竞争的地方在 PostgreSQL 上运行：
 
 ```typescript title="test/drizzle-authentication.store.e2e-spec.ts"
 import { fileURLToPath } from 'node:url';
@@ -2668,9 +3389,9 @@ describe.skipIf(!postgres)(`DrizzleAuthenticationStore on PostgreSQL${reason ? `
 
 ```
 
-`CappedStore` 降低了待处理行的上限，以便 `maxPending: 3` 可以检查它。`startPostgres()` 是一个测试辅助函数，它在 PostgreSQL 服务器上创建一个临时数据库，或者在没有 PostgreSQL 的情况下跳过 PostgreSQL 测试用例。一个读取行然后写回该行的存储会通过其他测试但会失败这些测试。
+`CappedStore` 降低了待处理行的上限，以便 `maxPending: 3` 可以检查它。`startPostgres()` 是一个测试辅助工具，它在 PostgreSQL 服务器上创建一个临时数据库，或者在没有 PostgreSQL 的情况下跳过 PostgreSQL 的案例。一个读取一行然后写回该行的存储会通过其他测试但会失败这些测试。
 
-**使用 TypeORM。** 针对 ORM 为 TypeORM 的应用程序，使用相同的存储和相同的八个表。Drizzle 保持教程的路径：使用此存储而不是上面那个，而不是旁边那个。表是实体，每个列都声明了其类型，因此 TypeORM CLI 在不加载装饰器元数据的情况下，看到的模式与应用程序的模式相同：
+**使用 TypeORM。** 对于 ORM 是 TypeORM 的应用程序，使用相同的存储和八个表。Drizzle 保持教程的路径：使用此存储而不是上面那个，而不是旁边那个。这些表是 **实体**，每个字段都声明了其类型，因此 TypeORM CLI 在不加载 **装饰器** 元数据的情况下，看到的 **模式** 与应用程序一致：
 
 ```typescript title="src/typeorm/authentication.entities.ts"
 import type { EmailTokenPurpose, MfaState } from '@nestjs/authentication';
@@ -2903,7 +3624,7 @@ export default new DataSource(dataSourceOptions);
 
 ```
 
-从实体生成迁移，针对已应用了先前迁移的数据库，应用它，并检查实体和数据库是否一致。CLI 需要一个用于数据源文件的 TypeScript 加载器；这使用了 `tsx`：
+从 **实体** 生成 **迁移**，针对已应用了先前 **迁移** 的数据库，应用它，并检查 **实体** 和数据库是否一致。CLI 需要一个用于数据源文件的 TypeScript 加载器；这使用了 `tsx`：
 
 ```bash
 $ npx tsx ./node_modules/typeorm/cli.js migration:generate src/typeorm/migrations/Authentication -d src/typeorm/data-source.ts --pretty
@@ -2914,7 +3635,7 @@ No changes in database schema were found
 
 ```
 
-它编写的迁移 `1790235914534-Authentication.ts` 是上面八个表的 `CREATE TABLE` 和 `CREATE INDEX` 语句，并且数据源中的 `migrations` 列出了它。现在，存储遵循与 Drizzle 相同的规则：
+它编写的 **迁移** `1790235914534-Authentication.ts` 是上面八个表的 `CREATE TABLE` 和 `CREATE INDEX` 语句，并且 `migrations` 在数据源中列出了它。现在，存储遵循与 Drizzle 相同的规则：
 
 ```typescript title="src/typeorm/typeorm-authentication.store.ts"
 import { Injectable } from '@nestjs/common';
@@ -3037,7 +3758,20 @@ export class TypeOrmAuthenticationStore
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
     const claims = (record.claims ?? null) as Record<string, Json> | null;
     await this.manager.insert(RefreshTokenEntity, { ...record, usedAt: record.usedAt ?? null, claims });
-    await this.manager.delete(RefreshTokenEntity, { familyExpiresAt: LessThanOrEqual(record.createdAt) });
+    // Locked in id order, like the revocations: otherwise revoking an expired family, which
+    // this deletes, can deadlock with it.
+    const expired = this.manager
+      .createQueryBuilder(RefreshTokenEntity, 'expired')
+      .select('expired.id')
+      .where('expired.familyExpiresAt <= :at', { at: record.createdAt })
+      .orderBy('expired.id')
+      .setLock('pessimistic_write');
+    await this.manager
+      .createQueryBuilder()
+      .delete()
+      .from(RefreshTokenEntity)
+      .where(`id IN (${expired.getQuery()})`, expired.getParameters())
+      .execute();
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
@@ -3047,7 +3781,7 @@ export class TypeOrmAuthenticationStore
   }
 
   async revokeRefreshTokenFamily(familyId: string): Promise<void> {
-    await this.manager.update(RefreshTokenEntity, { familyId }, { revoked: true });
+    await this.revokeRefreshTokens('familyId', familyId);
   }
 
   isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
@@ -3055,7 +3789,27 @@ export class TypeOrmAuthenticationStore
   }
 
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    await this.manager.update(RefreshTokenEntity, { userId }, { revoked: true });
+    await this.revokeRefreshTokens('userId', userId);
+  }
+
+  /**
+   * Locks the rows in id order before updating them. Parallel refreshes of a reused token each
+   * revoke the family, and two multi-row UPDATEs that lock the same rows in different orders
+   * deadlock: the loser would answer with a 500 instead of a 401.
+   */
+  private async revokeRefreshTokens(column: 'familyId' | 'userId', value: string): Promise<void> {
+    const locked = this.manager
+      .createQueryBuilder(RefreshTokenEntity, 'locked')
+      .select('locked.id')
+      .where(`locked.${column} = :value`, { value })
+      .orderBy('locked.id')
+      .setLock('pessimistic_write');
+    await this.manager
+      .createQueryBuilder()
+      .update(RefreshTokenEntity)
+      .set({ revoked: true })
+      .where(`id IN (${locked.getQuery()})`, locked.getParameters())
+      .execute();
   }
 
   // Authenticators, recovery codes and failed attempts
@@ -3220,13 +3974,13 @@ function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
 
 ```
 
-- **条件更新和删除** 将条件放在 `update()` 和 `delete()` 的标准中，使用 `LessThan()`、`IsNull()` 和 `Or()`，并读取 `affected`。绝不使用 `save()`：那样会写回一个刚刚被登出删除的会话。
-- **`saveTotp()`** 使用 `GREATEST()` 保留冲突行中更大的时间步长，upsert API 无法表达这一点，因此它通过 `manager.query()` 以 SQL 形式写入单个语句。
-- **`consume` 方法** 是带有 `returning('*')` 的删除查询构建器。它返回数据库列名称下的原始行，因此 `deleteReturning()` 通过实体元数据将其映射回实体属性。
-- **`recordMfaFailure()`** 在 `dataSource.manager` 上是两个语句，每个语句单独提交，而 `saveRecoveryCodes()` 是 `dataSource.transaction()` 中的唯一方法。
-- **使用它** 代替 Drizzle 存储：在 `AppModule` 中使用 `TypeOrmModule.forRoot(dataSourceOptions)` 而不是 `DrizzleModule`，在 `AuthModule` 的提供者中使用 `TypeOrmAuthenticationStore` 而不是 `DrizzleAuthenticationStore`。它注入了 `DataSource`，该 `TypeOrmModule` 提供。
+- **条件更新和删除** 将条件放在 `update()` 和 `delete()` 的标准中，使用 `LessThan()`、`IsNull()` 和 `Or()`，并读取 `affected`。绝不 `save()`：这将写回一个刚刚被注销删除的 **会话**。
+- **`saveTotp()`** 使用 `GREATEST()` 在冲突行上保留更大的时间步长，这是 upsert API 无法表达的，因此它作为 SQL 语句通过 `manager.query()` 写入。
+- **`consume` 方法** 是带有 `returning('*')` 的删除 **查询** 构建器。它返回数据库列名称下的原始行，因此 `deleteReturning()` 通过 **实体** 元数据将它们映射回 **实体** 属性。
+- **`recordMfaFailure()`** 在 `dataSource.manager` 上是两个语句，每个语句单独提交，并且 `saveRecoveryCodes()` 是 `dataSource.transaction()` 中的一个方法。
+- **用它** 替换 Drizzle 存储：在 `AppModule` 中使用 `TypeOrmModule.forRoot(dataSourceOptions)` 而不是 `DrizzleModule`，并在 `AuthModule` 的 **提供者** 中使用 `TypeOrmAuthenticationStore` 而不是 `DrizzleAuthenticationStore`。它注入了由 `TypeOrmModule` 提供的 `DataSource`。
 
-契约套件在不更改的情况下运行。TypeORM 通过 `pg` 连接，因此该套件需要一个 PostgreSQL 服务器，否则会被跳过。另外两个案例检查实体和迁移是否一致（`migration:generate --check` 检查的内容），以及当在模块中提供时，存储是否注册了所有六个契约：
+契约套件在不更改的情况下运行。TypeORM 通过 `pg` 连接，因此套件需要一个 PostgreSQL 服务器，否则会被跳过。另外两个案例检查 **实体** 和 **迁移** 是否一致（`migration:generate --check` 检查的内容），以及在 **模块** 中提供时存储是否注册了所有六个契约：
 
 ```typescript title="test/typeorm-authentication.store.e2e-spec.ts"
 /**
@@ -3305,13 +4059,13 @@ describe.skipIf(!postgres)(`TypeOrmAuthenticationStore on PostgreSQL${reason ? `
 
 ```
 
-> info **提示** 使用 Prisma？[The store contract](/security/authentication#the-store-contract)，在教程之后，列出了每个契约必须保证的内容以及 Prisma 如何表达原子方法。请使用相同的案例测试您的存储。
+> info **提示** 使用 Prisma？ [The store contract](/security/authentication#the-store-contract)，在教程后，列出了每个契约必须保证的内容以及 Prisma 如何表达原子方法。使用相同的案例测试您的存储。
 
 #### 向合作伙伴颁发 API 密钥
 
-猫咪收容所和宠物店从自己的库存系统中批量补货，有些客户使用脚本重新订购。脚本无法填写登录表单，而每次使用都会更改的刷新令牌不适合夜间任务。请给他们 API 密钥：客户在 Web 应用程序中创建的、具有长期有效性的秘密，并在不再需要时撤销。脚本将密钥作为 bearer token 发送，并充当创建该密钥的客户。
+动物收容所和宠物店从自己的库存系统中批量补货，一些客户使用脚本重新订购。脚本无法填写登录表单，而每次使用都会更改的刷新令牌不适合夜间任务。给他们 API 密钥：客户在 Web 应用程序中创建的、在不再需要时撤销的长期密钥。脚本将密钥作为 **请求** 令牌发送，并充当创建它的客户。
 
-该包会检查密钥，您的数据库会保存它们。向模式添加一个表：
+该包检查密钥，并且您的数据库会保存它们。向 **模式** 添加一个表：
 
 ```typescript title="src/database/schema.ts"
 // API keys (src/auth/api-key-auth.provider.ts): the SHA-256 of each key, never the key.
@@ -3329,7 +4083,7 @@ export const apiKeys = pgTable(
 
 ```
 
-生成其迁移并应用（输出已截断）：
+生成其 **迁移** 并应用它（输出已截断）：
 
 ```bash
 $ npx drizzle-kit generate --name=api_keys
@@ -3344,7 +4098,7 @@ $ npx drizzle-kit migrate
 
 ```
 
-第三个凭证提供者扩展了 `ApiKeyProvider`，它只做一件事：根据其 id 查找密钥。
+第三个凭证 **提供者** 扩展了 `ApiKeyProvider`，它做一件事：根据其 id 查找密钥。
 
 ```typescript title="src/auth/api-key-auth.provider.ts"
 import { Injectable } from '@nestjs/common';
@@ -3380,11 +4134,11 @@ export class ApiKeyAuth extends ApiKeyProvider<User> {
 
 ```
 
-一个密钥读取 `cat_<id>_<secret>`：前缀、一个 16 个十六进制字符的公有 id 和一个 256 个随机位的秘密。`findKey()` 查找 id，提供者完成其余工作。它以恒定时间和对不存在的 id 做相同的工作来比较整个密钥的 SHA-256 与存储的 `hash`，并拒绝来自 `expiresAt` 的密钥。像密码的 scrypt 这样的慢速哈希在这里没有任何作用，因为没有人会猜测 256 个随机位，而且它会减慢每个请求。错误的、过期的或已撤销的密钥会收到 401 响应，如错误的访问令牌。
+一个密钥读取 `cat_<id>_<secret>`：前缀、一个 16 个十六进制字符的公共 id 和一个 256 个随机位的密钥。`findKey()` 查找 id，**提供者** 完成其余工作。它以恒定时间，并对不存在的 id 执行相同的工作，将整个密钥的 SHA-256 与存储的 `hash` 进行比较，并拒绝来自 `expiresAt` 的密钥。像密码的 scrypt 这样的慢速哈希在这里没有任何作用，因为没有人会猜测 256 个随机位，而且它会减慢每个 **请求**。错误的、过期的或被撤销的密钥会收到 401 响应，使用 `error="invalid_token"`，就像一个无效的访问令牌一样。
 
-`JwtAuth` 读取相同的 `Authorization` 头部。JWT 总是包含两个点，而密钥不包含任何点，因此 `JwtAuth` 将密钥留给 `ApiKeyAuth`，先运行哪一个都行。没有凭证的请求仍然会收到一个挑战，`Bearer realm="store"`，因为两个提供者都使用相同的领域。
+`JwtAuth` 读取相同的 `Authorization` 头部。JWT 总是包含两个点，而密钥不包含，因此 `JwtAuth` 将密钥留给 `ApiKeyAuth`，以两者中先运行的为准。没有凭证的 **请求** 仍然会收到一个单一的挑战 `Bearer realm="store"`，因为两个 **提供者** 都使用相同的领域。
 
-现在是创建、列出和撤销密钥的端点：
+现在创建、列出和撤销密钥的端点：
 
 ```typescript title="src/auth/api-keys.controller.ts"
 import { Controller, Delete, Get, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
@@ -3441,9 +4195,9 @@ export class ApiKeysController {
 
 ```
 
-- `generate()` 返回密钥、其 id 和其哈希。表存储 id 和哈希，因此 `create` 是唯一有人看到密钥的时候。丢失密钥的客户会撤销它并创建另一个。
-- 控制器只接受 `SessionAuth`，因此密钥由 Web 应用程序管理。在 `providers` 下，任何其他提供者的凭证都视为无：泄露的密钥不能创建更多密钥或撤销其所有者。
-- 密钥在一年后过期，因此忘记的密钥不会永远有效。删除密钥的行会使其从下一个请求开始被撤销。
+- `generate()` 返回密钥、其 id 和其哈希。表存储 id 和哈希，因此 `create` 是任何人看到密钥的唯一时间。丢失密钥的客户会撤销它并创建另一个。
+- **控制器** 仅接受 `SessionAuth`，因此密钥由 Web 应用程序管理。在 `providers` 下，任何其他 **提供者** 的凭证都视为无：泄露的密钥不能创建更多密钥，也不能撤销其所有者的密钥。
+- 密钥在一年后过期，因此被遗忘的密钥不会永远有效。删除密钥的行会从下一个 **请求** 开始撤销它。
 
 在 `AuthModule` 中注册两者：
 
@@ -3464,9 +4218,9 @@ providers: [
 
 ```
 
-一个密钥会在不指定其提供者的所有路由上签入其所有者，包括 `POST /orders`。它永远不被算作第二因素：`PATCH /me/email` 以 `mfa_required` 回答，因为它回答的是尚未通过代码的会话。要将某个路由保留给密钥或排除密钥，请在 `@Authenticate()` 中列出该路由接受的提供者。在处理程序中，`@CurrentSession()` 包含密钥的 `keyId`，其中 `method` 设置为 `api-key`，这样审计日志就可以说明是哪个密钥下了订单。可能只能读取或只能订购的密钥是权限问题，这就是 [`@nestjs/authorization`](/security/authorization) 的用途。
+一个密钥在每个不指定其 **提供者** 的路由上（包括 `POST /orders`）为其所有者进行登录。它从不被算作第二因素：`PATCH /me/email` 以 `mfa_required` 回答，因为它回答了一个尚未通过代码的 **会话**。要将路由保留在密钥相关或远离密钥相关，请在 `@Authenticate()` 中列出该路由接受的 **提供者**。在处理程序中，`@CurrentSession()` 包含密钥的 `keyId`，其中 `method` 设置为 `api-key`，因此审计日志可以说明哪个密钥下了订单。可能只能读取或只能订购的密钥是权限问题，这就是 [`@nestjs/authorization`](/security/authorization) 的用途。
 
-**使用 TypeORM。** 该表是一个实体，与存储的实体并列：
+**使用 TypeORM。** 该表是一个 **实体**，与存储的 **实体** 并列：
 
 ```typescript title="src/typeorm/api-key.entity.ts"
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
@@ -3493,9 +4247,9 @@ export class ApiKeyEntity {
 
 ```
 
-在数据源的 `entities` 中列出它，其迁移像存储表的迁移一样生成在 `migrations` 中。`findKey()` 通过实体的仓储读取行，使用 `findOneBy()`，而控制器使用 `insert()` 和 `delete()` 写入它。
+在数据源的 `entities` 中列出它，以及其 **迁移**，像存储的表一样在 `migrations` 中生成。`findKey()` 通过 **实体** 的 **仓储** 读取行，使用 `findOneBy()`，而 **控制器** 使用 `insert()` 和 `delete()` 写入它。
 
-#### 试用
+#### 尝试一下
 
 应用 [migrations](/security/authentication#keep-sessions-and-tokens-in-your-database)，并使用前几节中的 `.env` 文件启动应用程序：
 
@@ -3504,7 +4258,7 @@ $ npm run start:dev -- --env-file .env
 
 ```
 
-在另一个终端中注册。`-c` 标志将会话 Cookie 保存到文件，而 `-b` 将其随后续请求发送。`--json` (curl 7.82 或更高版本) 使用带有 JSON 主体的 `POST` 发送。响应头在此和下方截断：
+在另一个终端中注册。`-c` 标志将 **会话** **Cookie** 保存到文件，而 `-b` 会随后续 **请求** 一起发送。`--json` (curl 7.82 或更高版本) 使用带有 JSON 主体的 `POST` 发送。响应头在此和下方被修剪：
 
 ```bash
 $ curl -i localhost:3000/auth/sign-up -c ada.txt --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -3514,7 +4268,7 @@ Set-Cookie: __Host-sid=q0L7c...; Max-Age=1209600; Path=/; HttpOnly; Secure; Same
 
 ```
 
-会话和待验证链接现在是 PostgreSQL 中的行。会话的 id 是 Cookie 的 SHA-256 哈希，而链接的令牌根本不存储：
+现在，**会话** 和待验证链接是 PostgreSQL 中的行。**会话** 的 id 是 **Cookie** 的 SHA-256 哈希，而链接的 token 完全不存储：
 
 ```bash
 $ psql "$DATABASE_URL" -c "SELECT user_id, mfa, metadata FROM sessions" -c "SELECT purpose, email FROM email_tokens"
@@ -3530,7 +4284,7 @@ $ psql "$DATABASE_URL" -c "SELECT user_id, mfa, metadata FROM sessions" -c "SELE
 
 ```
 
-验证电子邮件出现在应用程序日志中（`LogMailTransport` 打印每封电子邮件的文本）：
+验证电子邮件出现在应用程序日志中（`LogMailTransport` 打印每封邮件的文本）：
 
 ```bash
 LOG [LogMailTransport] "Confirm your email address" to ada@example.com
@@ -3542,7 +4296,7 @@ If you didn't create an account, ignore this email.
 
 ```
 
-Cookie 签入了 Ada，但她的地址未经验证，所以她还不能下订单。将令牌返回，就像验证页面会做的那样，订单就会通过。没有 Cookie，API 返回 401：
+**Cookie** 签入 Ada，但她的地址未经验证，因此她尚不能下订单。将 token 返回，就像验证页面做的那样，订单就完成了。没有 **Cookie**，API 返回 401：
 
 ```bash
 $ curl localhost:3000/me -b ada.txt
@@ -3564,7 +4318,7 @@ WWW-Authenticate: Bearer realm="store"
 
 ```
 
-以移动应用程序身份登录，并使用访问令牌。下面的命令使用 [jq](https://jqlang.org/) 来提取令牌：
+以移动应用身份登录，并使用访问 token。下面的命令使用 [jq](https://jqlang.org/) 来提取 token：
 
 ```bash
 $ TOKENS=$(curl -s localhost:3000/auth/token --json '{"email":"ada@example.com","password":"correct horse battery"}')
@@ -3577,7 +4331,7 @@ $ curl localhost:3000/orders -H "Authorization: Bearer $ACCESS"
 
 ```
 
-刷新令牌只工作一次。使用相同令牌的第二次尝试被视为盗窃，并撤销整个家族：
+刷新 token 只有效一次。使用相同 token 的第二次尝试被视为盗窃，并撤销整个家族：
 
 ```bash
 $ curl localhost:3000/auth/token/refresh --json "{\"refreshToken\":\"$REFRESH\"}"
@@ -3588,7 +4342,7 @@ $ curl localhost:3000/auth/token/refresh --json "{\"refreshToken\":\"$REFRESH\"}
 
 ```
 
-开启双因素认证。将密钥添加到身份验证器应用中，并使用显示的代码进行确认。该代码证明此浏览器具有身份验证器，因此会话从那时起得到验证，使用新的 Cookie（`-c` 保存它）：
+开启双因素 **认证**。将密钥添加到 **认证器** 应用中，并使用显示的代码进行确认。该代码证明此浏览器拥有 **认证器**，因此从那时起 **会话** 得到验证，使用新的 **Cookie**（`-c` 保存它）：
 
 ```bash
 $ curl -X POST localhost:3000/auth/mfa/enroll -b ada.txt
@@ -3603,7 +4357,7 @@ Set-Cookie: __Host-sid=Kp4w...; Max-Age=1209571; Path=/; HttpOnly; Secure; SameS
 
 > info **提示** 安装了 [oath-toolkit](https://www.nongnu.org/oath-toolkit/) 后，`oathtool --totp -b` 加上密钥会在终端打印当前代码。
 
-再次登录。新会话在通过第二因素之前处于待定状态，验证会替换 Cookie：
+再次登录。新的 **会话** 处于待定状态，直到通过第二因素，验证会替换 **Cookie**：
 
 ```bash
 $ curl localhost:3000/auth/sign-in -b ada.txt -c ada.txt --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -3627,7 +4381,7 @@ LOG [LogMailTransport] "Confirm your email address" to ada.lovelace@example.com
 
 ```
 
-移动应用程序也被要求提供代码：
+移动应用也被要求提供代码：
 
 ```bash
 $ curl localhost:3000/auth/token --json '{"email":"ada.lovelace@example.com","password":"correct horse battery"}'
@@ -3635,7 +4389,7 @@ $ curl localhost:3000/auth/token --json '{"email":"ada.lovelace@example.com","pa
 
 ```
 
-开始 Google 登录。curl 显示重定向；在浏览器中打开相同的 URL 以完成它，然后您会到达 `/orders`，已登录：
+启动 Google 登录。curl 显示重定向；在浏览器中打开相同 URL 以完成它，然后您会到达 `/orders`，已登录：
 
 ```bash
 $ curl -i 'localhost:3000/auth/oidc/google/login?redirectTo=/orders'
@@ -3645,7 +4399,7 @@ Location: https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client
 
 ```
 
-请求为新客户 Grace 发送一个魔术链接。该链接仅在发起请求的浏览器中有效，因此请保留响应设置的 Cookie。电子邮件出现在应用程序日志中：
+为新客户 Grace 请求一个魔术链接。该链接仅在请求它的浏览器中有效，因此请保留响应设置的 **Cookie**。电子邮件出现在应用程序日志中：
 
 ```bash
 $ curl -i localhost:3000/auth/magic-link -c grace.txt --json '{"email":"grace@example.com"}'
@@ -3662,7 +4416,7 @@ The link works once, for 15 minutes. If you didn't ask for it, ignore this email
 
 ```
 
-像页面做的那样，带着该 Cookie 将令牌返回。Grace 获得一个已验证地址和会话的账户：
+将 token 返回，就像页面做的那样，并携带该 **Cookie**。Grace 获得了一个具有已验证地址和 **会话** 的账户：
 
 ```bash
 $ curl localhost:3000/auth/magic-link/consume -b grace.txt -c grace.txt --json '{"token":"Hq2x..."}'
@@ -3673,7 +4427,7 @@ $ curl localhost:3000/me -b grace.txt
 
 ```
 
-Grace 经营一个猫咪收容所，其库存系统会重新订购猫砂。从她的会话中为其创建一个密钥，并使用该密钥下订单。该密钥不能创建密钥，一旦 Grace 撤销它，它就停止工作：
+Grace 经营一个猫咪收容所，其库存系统会重新订购猫砂。从她的 **会话** 为其创建一个密钥，并使用该密钥下订单。该密钥不能创建密钥，一旦 Grace 撤销它，它就停止工作：
 
 ```bash
 $ API_KEY=$(curl -s -X POST localhost:3000/auth/api-keys -b grace.txt)
@@ -3697,7 +4451,7 @@ WWW-Authenticate: Bearer realm="store", error="invalid_token", error_description
 
 ```
 
-列出 Ada 的会话，然后让她在所有地方登出。她的旧 Cookie 停止工作：
+列出 Ada 的 **会话**，然后让她在所有地方登出。她的旧 **Cookie** 停止工作：
 
 ```bash
 $ curl localhost:3000/auth/sessions -b ada.txt
@@ -3712,7 +4466,7 @@ $ curl localhost:3000/me -b ada.txt
 
 ```
 
-Ada 忘记了密码。为其地址请求重置链接，并为未注册的地址请求链接：两者都返回相同的空 202 状态码，只有 Ada 收到电子邮件：
+Ada 忘记了密码。为其地址请求重置链接，并为未注册的地址请求一个：两者都返回相同的 202，但只有 Ada 收到电子邮件：
 
 ```bash
 $ curl -i localhost:3000/auth/password/forgot --json '{"email":"ada.lovelace@example.com"}'
@@ -3733,7 +4487,7 @@ The link works once, for an hour. If it wasn't you, ignore this email: your pass
 
 ```
 
-像重置页面做的那样，使用令牌设置新密码。Ada 再次登录，处于待定状态（待定会话持续十分钟，`mfa.pendingTtl`，因此有 `Max-Age`），旧密码不再有效：
+使用 token 选择新密码，就像重置页面做的那样。Ada 再次登录，处于等待第二因素的状态（待定 **会话** 有十分钟有效期，`mfa.pendingTtl`，因此有 `Max-Age`），旧密码不再有效：
 
 ```bash
 $ curl -i localhost:3000/auth/password/reset -c ada.txt --json '{"token":"Rt7k...","password":"a brand new passphrase"}'
@@ -3756,9 +4510,9 @@ $ for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' localhost:300
 
 #### GraphQL 和 WebSocket
 
-全局守卫 `@Public()`、`@CurrentUser()` 和 `AuthenticationContext` 也适用于 GraphQL 解析器和 WebSocket 网关。该守卫读取携带这些信息的请求中的 Cookie 和头部。
+全局 **守卫** `@Public()`、`@CurrentUser()` 和 `AuthenticationContext` 也适用于 GraphQL **解析器** 和 WebSocket **网关**。该 **守卫** 从携带 **请求** 的 **请求** 中读取 **Cookie** 和头部。
 
-在 GraphQL 中，它位于 GraphQL 上下文的 `req`，因此 `context` 选项必须是一个为每个请求构建上下文的函数。作为对象的 `context` 将为每个请求提供一个对象，并且应用程序在启动时失败。Nest 只在根解析器上运行全局守卫和拦截器：要保护字段解析器，并为它们提供 `AuthenticationContext`，请添加 `fieldResolverEnhancers: ['guards', 'interceptors']`。
+在 GraphQL 中，它位于 GraphQL **执行上下文** 上的 `req`，因此 `context` 选项必须是一个为每个 **请求** 构建 **执行上下文** 的函数。作为对象提供的 `context` 将为每个 **请求** 对应一个对象，并且应用程序在启动时失败。Nest 只在根 **解析器** 上运行全局 **守卫** 和 **拦截器**：要保护 **字段解析器**，并赋予它们 `AuthenticationContext`，请添加 `fieldResolverEnhancers: ['guards', 'interceptors']`。
 
 ```typescript title="src/app.module.ts"
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -3772,9 +4526,9 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 
 ```
 
-通过 `graphql-ws`，对套接字的每次操作共享该升级请求，并且需要用户的每次操作都会使用其 Cookie 再次进行认证，因此“在所有地方登出”会阻止下一次操作。`@CurrentUser()` 为每次操作提供自己的用户，而 `null` 则为 `@Public()` 操作提供一个用户。`req.user`（模块也为读取请求的代码设置的）保存最后一次认证的操作的用户：请读取 `@CurrentUser()`。
+通过 `graphql-ws`，对 **Socket** 的每个操作共享该升级 **请求**，并且每个需要用户身份验证的操作都使用其 **Cookie** 再次进行身份验证，因此在所有地方登出会阻止下一个操作。`@CurrentUser()` 为每个操作提供其自己的用户，而 `null` 为一个 **请求作用域** 的提供者提供。`req.user`（模块也为读取 **请求** 的代码设置的）保存最后一次身份验证的操作，请读取 `@CurrentUser()`。
 
-Nest 不在网关的 `handleConnection()` 上运行守卫，因此使用 `WsAuthenticator` 认证握手：
+Nest 不在 **网关** 的 `handleConnection()` 上运行 **守卫**，因此使用 `WsAuthenticator` 验证握手：
 
 ```typescript title="src/orders/orders.gateway.ts"
 import type { IncomingMessage } from 'node:http';
@@ -3793,13 +4547,13 @@ export class OrdersGateway implements OnGatewayConnection {
 
 ```
 
-它会以代码 1008 或 socket.io 的 `disconnect()` 关闭未登录的连接；要保留访客，请将 `authenticateConnection()` 传递一个第三个参数，其 `required` 选项为 `false`。对于 socket.io，它读取握手的头部，因此 `request` 参数可以省略。来自其他站点页面的握手是匿名的，因为 [cross-origin write](/security/authentication#add-sign-up-and-sign-in) 也是如此。然后守卫会再次认证每条消息，因此撤销的会话会在连接中途停止工作。`@CurrentUser()` 是每条消息的，`null` 是每 `@Public()` 的。`client.user` 保存最后一条已认证消息的用户，一旦消息因凭据被拒绝，它就会被清除。
+它以代码 1008 或 socket.io 的 `disconnect()` 关闭了未登录的连接；要保留访客，请将第三个参数 `authenticateConnection()` 传递给它，其 `required` 选项为 `false`。在使用 socket.io 时，它读取握手的头部，因此 `request` 参数可以省略。来自另一个站点页面的握手是匿名的，因为 [cross-origin write](/security/authentication#add-sign-up-and-sign-in) 也是如此。然后 **守卫** 会再次验证每个消息，因此撤销的 **会话** 会在连接中途停止工作。`@CurrentUser()` 是每条消息的，`null` 是每条 **请求作用域** 的。`client.user` 保存最后一条已验证消息的用户，一旦消息因凭据被拒绝，它就会被清除。
 
-[`@nestjs/authorization`](/security/authorization) 将 `@Can()` 与每条消息和每个操作的用户进行比较，而不是套接字的用户。
+[`@nestjs/authorization`](/security/authorization) 将 `@Can()` 与每条消息和每个操作的用户进行检查，而不是 **Socket** 的用户。
 
 #### 测试
 
-端到端测试启动真实的 `AppModule`，并更改了三件事。数据库是 [PGlite](https://pglite.dev)，PostgreSQL 编译为 WebAssembly，应用了您的真实迁移，因此测试不需要服务器。邮件发送到 `InMemoryMailTransport`，该邮件类会保留每封邮件供测试读取。并且 scrypt 故意很慢，默认成本下每哈希耗时几百毫秒和 128 MiB 内存，因此测试用更便宜的选项覆盖了 `PasswordHasher`。应用程序在启动时也读取其设置，因此测试需要为其提供测试值：
+端到端测试启动真实的 `AppModule`，但更改了三件事。数据库是 [PGlite](https://pglite.dev)，PostgreSQL 编译为 WebAssembly，应用了您真实的迁移，因此测试无需服务器。邮件发送到 `InMemoryMailTransport`，该邮件类会保留每封邮件供测试读取。scrypt 有意变慢，默认成本下每哈希耗时几百毫秒和 128 MiB 内存，因此测试使用更便宜的配置覆盖 `PasswordHasher`。应用程序在启动时也读取其设置，因此测试需要为其提供测试值：
 
 ```typescript title="vitest.config.e2e.ts"
 export default defineConfig({
@@ -3908,123 +4662,144 @@ describe('Authentication (e2e)', () => {
 ```
 
 - `mailbox.assertSent()` 查找特定邮件类地址的最新邮件，然后 `link()` 返回包含路径的第一个链接，作为 `URL`。这就是验证、重置和魔术链接的完整流程：发送、查找链接、跟随链接。
-- 重置电子邮件在响应之后发送（参见 [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords)），因此测试使用 `vi.waitFor()` 等待它。其他电子邮件在路由响应之前发送。
-- `DrizzleAuthenticationStore` 在 PGlite 上运行，与在 PostgreSQL 上运行的方式相同。PGlite 只有一个连接，因此两个请求在那里永远不会真正竞争；存储的 [contract tests](/security/authentication#keep-sessions-and-tokens-in-your-database) 在 PostgreSQL 上也运行，与在那里运行的方式相同。
+- 重置邮件在响应之后发送（参见 [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords)），因此测试使用 `vi.waitFor()` 等待它。其他邮件在路由响应之前发送。
+- `DrizzleAuthenticationStore` 在 PGlite 上运行，与在 PostgreSQL 上的行为相同。PGlite 只有一个连接，因此两个请求在那里永远不会真正竞争；存储的 [contract tests](/security/authentication#keep-sessions-and-tokens-in-your-database) 在 PostgreSQL 上也运行，与在那里一样。
 
-要在不经过登录路由的情况下登录测试用户，`SessionService.create()` 返回一个会话 Cookie，`TokenService.issue()` 返回一个 bearer token（对于没有认证器的用户）。要测试不通过 HTTP 读取 `AuthenticationContext` 的代码，请将其作为用户运行：`run()` 接收一个认证结果（用户和可选的会话）和一个要运行的函数。
+要在不经过登录路由的情况下签入测试用户，`SessionService.create()` 返回一个会话 Cookie，`TokenService.issue()` 返回一个 bearer token（适用于没有认证器的用户）。要测试不通过 HTTP 读取 `AuthenticationContext` 的代码，请将其作为用户运行：`run()` 接收一个认证结果（用户和可选的会话）和一个要运行的函数。
 
 #### 生产检查清单
 
-- **为模块维护的所有内容注册一个仓储**，如 [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database) 所示，并通过迁移应用其表。应用程序的每个实例都使用它们，因此重启不会使任何人登出。当配置的特性使用的仓储未注册时，模块拒绝启动，但这仅在 `NODE_ENV` 为 `production` 时发生：设置它，或者忘记设置的部署将在内存中运行，仅有启动日志行说明这一点。使用 `concurrent: true` 在 PostgreSQL 上针对包的契约测试运行到您的仓储：它们会失败一个需要一个条件语句的读取后写入的仓储。
-- **在共享用户数据库的每个应用程序中配置相同的特性**。每个应用程序根据自己的选项决定是否要求第二因素进行登录，以及在所有地方登出是否终止刷新令牌。如果任何登录用户的应用程序配置了 `mfa`，则所有应用程序都必须配置，否则通过其中一个注册的客户只能使用密码登录到另一个应用程序。同样配置 `accessToken`，在每个应用程序中开启刷新令牌，如果在一个应用程序中执行所有地方登出或密码重置，也应登出其他应用程序的令牌客户端。
-- **通过真实提供者发送电子邮件**。设置 `SMTP_URL`，或传入另一个传输器。`LogMailTransport` 将每个链接写入日志，任何阅读日志的人都可能冒充客户登录。
-- **通过 HTTPS 提供应用程序**，因为会话 Cookie 是 `Secure`。如果 Web 应用程序在与 API 不同的源上运行，请在 `session.trustedOrigins` 中列出它，否则其登录和魔术链接请求将被拒绝，并且其 `POST` 请求和 WebSocket 连接将是匿名的。在重写 `Host` 的代理后，也在此处列出公共源。保持 `cookie.secure` 开启：没有它的 `SameSite=None` Cookie 在启动时会失败，因为浏览器会丢弃它。
-- **在 Nest 12.1 或更高版本上调用 `app.enableCsrfProtection()`**，使用相同的 `trustedOrigins`。它拒绝对所有路由进行跨域写入，而不仅仅是使用会话 Cookie 的路由。
-- **将密钥保存在密钥管理器中**：JWT 密钥、TOTP 加密密钥、Google 客户端密钥和 SMTP 凭据。按照 [Add two-factor authentication](/security/authentication#add-two-factor-authentication) 描述轮换 TOTP 密钥。
-- **构建验证和重置页面以 POST 令牌**，并从 `APP_URL` 提供它们。电子邮件扫描器会使用 GET 请求跟踪链接；在加载时使用令牌的页面将允许它们消耗该令牌。
-- **保持 `forgot` 不泄露任何信息**。无论发生什么，都以相同的方式回答，就像 [`forgot` route](/security/authentication#reset-forgotten-passwords) 所做的那样，不要 `await` `request()`。注册仍然对已有账户的地址返回 409；如果这对您很重要，也以相同的方式回答注册，并向所有者发送电子邮件。
+- **为模块保留的所有内容注册一个存储**，如 [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database) 所示，并通过您的迁移应用其表。应用程序的每个实例都使用它们，因此重启不会使任何人登出。当配置的特性使用的存储未注册时，模块将拒绝启动，但仅当 `NODE_ENV` 为 `production` 时：设置它，否则忘记它的部署将以内存模式运行，仅有一个启动日志行说明情况。使用 `concurrent: true` 在 PostgreSQL 上针对您的存储运行包的契约测试：它会失败于需要一个条件语句的读取和写入存储。
+- **在所有共享用户数据库的应用程序中配置相同的特性**。每个应用程序根据自己的选项决定是否要求二次验证才能登录，以及全局登出是否会使刷新令牌失效。如果任何登录用户的应用程序配置了 `mfa`，则所有应用程序都必须配置，否则通过其中一个注册的客户只能使用密码登录到另一个应用程序。同样配置 `accessToken`，如果其中任何一个的全局登出或密码重置也应使其他应用程序的令牌客户端登出，则在每个应用程序中开启刷新令牌。
+- **通过真实提供者发送邮件**。设置 `SMTP_URL`，或传入另一个传输器。`LogMailTransport` 将每个链接写入日志，任何读取日志的人都可以冒充客户登录。
+- **通过 HTTPS 提供应用程序**，因为会话 Cookie 是 `Secure`。如果 Web 应用程序运行在与 API 不同的源上，请在 `session.trustedOrigins` 中列出它，否则其登录和魔术链接请求将被拒绝，其 `POST` 请求和 WebSocket 连接将是匿名的。在重写 `Host` 的代理后，也在此处列出公共源。保持 `cookie.secure` 开启：没有它的 `SameSite=None` Cookie 在启动时会失败，因为浏览器会丢弃它。
+- **在 Nest 12.1 或更高版本上调用 `app.enableCsrfProtection()`**，并使用相同的 `trustedOrigins`。它拒绝对所有路由进行跨域写入，而不仅仅是使用会话 Cookie 的路由。
+- **将密钥保存在密钥管理器中**：JWT 密钥、TOTP 加密密钥、Google 客户端密钥和 SMTP 凭据。按照 [Add two-factor authentication](/security/authentication#add-two-factor-authentication) 描述的轮换 TOTP 密钥。
+- **构建验证和重置页面以 POST 令牌**，并从 `APP_URL` 提供它们。邮件扫描器使用 GET 请求跟踪链接；在加载时使用令牌的页面会使其被消耗。
+- **保持 `forgot` 不泄露任何信息**。无论发生什么，都以相同的方式回答它，就像 [`forgot` route](/security/authentication#reset-forgotten-passwords) 所做的那样，不要 `await` `request()`。注册仍然对已有账户的地址返回 409；如果这对您很重要，也以相同的方式回答注册，并向所有者发送邮件。
 - **将生产重定向 URI 注册到 Google**，并将 `APP_URL` 设置为应用程序的公共源。
-- **为 scrypt 调整服务器大小**。每个默认成本的哈希占用 128 MiB，在 libuv 线程池上（除非设置 `UV_THREADPOOL_SIZE`，否则为四个线程）。登录突发会排队，节流器会限制它们。
-- **为节流器使用共享存储**，例如 Redis。其默认存储在每个进程的内存中计数，因此每个实例都独立计数，重启或部署会重置计数。在代理后启用 `trust proxy`。对于分散在许多 IP 地址的密码猜测，添加第三个节流器定义，其跟踪器仅为电子邮件。为其设置一个远高于客户日常输入错误次数的限制，并在除登录和令牌颁发外的路由上跳过它：任何知道地址的人都可以用完它，并且在重置之前阻止客户使用密码登录。
-- **使用 `SignInService.rotateSession()` 在权限更改时轮换会话**。在登录期间更改密码，或客户开启/关闭双因素认证后，也应终止其其他会话和刷新令牌：使用当前会话作为 `except` 的 `SessionService.revokeAll()`，以及 `TokenService.revokeAll()`。知道旧密码的人仍可能登录。[password reset](/security/authentication#reset-forgotten-passwords) 会为您完成此操作。
-- **将 API 密钥视为密钥**。表仅保留其哈希，并且密钥仅在创建时显示一次：泄露的数据库不会提供任何密钥，丢失的密钥将被撤销和替换，永不再次显示。密钥有效期为一年，因此提醒所有者在旧密钥仍然有效时创建新密钥。向您的密钥扫描器添加 `cat_` 模式（GitHub 密钥扫描需要自定义模式）以查找提交到仓库中的密钥并撤销它们。使用密钥发出的请求不发出任何事件：记录来自 `@CurrentSession()` 的 `keyId`，以便您知道哪个密钥做了什么。密码重置或所有地方登出不会更改密钥：如果它们也应切断密钥，则在这些事件上撤销它们。
-- **保留审计跟踪**。`AuthenticationEvents` 在其 `events$` 流和 `node:diagnostics_channel` 上发布每次登录和登出、第二因素更改、重复使用的刷新令牌、密码重置和电子邮件验证事件。将它们存储在您的安全团队可以搜索到的地方。
+- **为 scrypt 调整服务器大小**。默认成本下的每个哈希需要 128 MiB，在 libuv 线程池上（除非设置 `UV_THREADPOOL_SIZE`，否则为四个线程）。登录突发会依次排队；节流器会限制它们。
+- **为节流器使用共享存储**，例如 Redis。其默认存储在每个进程的内存中计数，因此每个实例都独立计数，重启或部署会重置计数。在代理后启用 `trust proxy`。对于分散在许多 IP 地址的密码猜测，添加第三个节流器定义，其跟踪器仅为电子邮件。为其设置一个远高于客户一天内输错次数的限制，并在除登录和令牌颁发外的路由上跳过它：任何知道地址的人都可以用完它，直到重置为止，防止客户使用密码登录。
+- **在权限更改时轮换会话**，使用 `SignInService.rotateSession()`。在登录期间更改密码，或客户开启/关闭双因素认证时，也应结束其其他会话和刷新令牌：使用 `SessionService.revokeAll()` 将当前会话作为 `except`，并使用 `TokenService.revokeAll()`。知道旧密码的人可能仍然已登录。[password reset](/security/authentication#reset-forgotten-passwords) 会为您做这件事。
+- **将 API 密钥视为密钥**。该表仅保留其哈希，并且密钥仅在创建时显示一次：泄露的数据库不会给任何人提供密钥，丢失的密钥将被撤销和替换，永不再次显示。密钥有效期为一年，因此提醒所有者在旧密钥仍然有效时创建新密钥。将 `cat_` 模式添加到您的密钥扫描器（GitHub 密钥扫描需要自定义模式）中，以查找提交到仓库中的密钥并撤销它们。使用密钥发出的请求不发出任何事件：记录来自 `@CurrentSession()` 的 `keyId`，以便您知道哪个密钥做了什么。密码重置或全局登出不影响密钥：如果它们也应切断密钥，则在这些事件上撤销它们。
+- **保留审计跟踪**。`AuthenticationEvents` 在其 `events$` 流和 `node:diagnostics_channel` 上发布每次登录和登出、二次因素更改、重用刷新令牌、密码重置和电子邮件验证事件。将它们存储在安全团队可以搜索到的地方。使用 `locked: true`（拥有密码的人正在猜测代码）对重复的 `mfa-failed` 事件进行警报，以及对来自单个源的多个 `password-reset-requested` 事件（有人正在探测账户）和 `session-touch-failed` 事件进行警报，后者意味着会话存储拒绝写入。
+- **如果添加了 `@nestjs/authorization`，请在 `AuthorizationModule` 之前导入 `AuthenticationModule`**。全局守卫按导入顺序运行，而授权需要认证设置的用户。其他顺序在启动时会失败。`@nestjs/authorization` 拒绝声明无检查的处理程序，并将 `@Public()` 计为一个：公共路由不需要 `@Can.Anyone()`。
 
-警报重复的 `mfa-failed` 事件并带有 `locked: true`（拥有密码的人正在猜测代码），以及来自同一源的许多 `password-reset-requested` 事件但没有 `userId`（有人正在探测账户），以及 `session-touch-failed` 事件，这意味着会话存储拒绝写入。如果添加了 `@nestjs/authorization`，请在 `AuthorizationModule` 之前导入 `AuthenticationModule`。全局守卫按导入顺序运行，而授权需要认证设置的用户。其他顺序在启动时会失败。`@nestjs/authorization` 拒绝声明无检查的处理程序，并将 `@Public()` 计为一次：公共路由不需要 `@Can.Anyone()`。#### 存储契约
+#### 存储合约
 
-教程 [wrote the authentication store with Drizzle](/security/authentication#keep-sessions-and-tokens-in-your-database)。本节总结了六个契约对任何使用其他 ORM 编写的存储的要求。存储接口的每个方法在其文档注释中给出其规则，说明了该规则防止的竞态条件，并且包的契约测试会检查它们。
+教程 [wrote the authentication store with Drizzle](/security/authentication#keep-sessions-and-tokens-in-your-database)。本节总结了六个合约对任何使用其他 ORM 编写的存储所要求的。存储接口的每个方法在其文档注释中给出其规则，说明了该规则防止的竞态条件，并且包的合约测试会检查这些规则。
 
-**注册。** 存储是一个普通的单例提供者，在其构造函数中通过契约名称在可注入的 `AuthenticationStorage` 上使用 `registerSource()` 注册：`sessions`、`refreshTokens`、`mfa`、`magicLinks`、`oidcStates` 和 `emailTokens`。方法名称在所有契约中绝不重复，因此一个类可以实现所有六个，或者多个类可以拆分它们。注册表会一次性检查每个存储的结构，除非通过 `replace: true`，否则拒绝为同一名称的第二个存储，并在 `AuthenticationModule` 初始化时锁定，记录每种状态的存储位置。没有存储的契约使用其内存默认值，在重启时会丢失所有内容，并且实例之间不共享。
+**注册。** 存储是一个普通的单例提供者，在其构造函数中使用合约名称：`sessions`、`refreshTokens`、`mfa`、`magicLinks`、`oidcStates` 和 `emailTokens` 在可注入的 `AuthenticationStorage` 上注册自身。方法名称在所有合约中绝不重复，因此一个类可以实现所有六个，或者多个类可以拆分它们。注册表会一次性检查每个存储的形状，除非通过 `replace: true`，否则拒绝为同名存储注册第二个存储，并在 `AuthenticationModule` 初始化时锁定，记录每种状态的存储位置。没有存储的合约使用其内存中的默认值，该值在重启时会丢失所有数据，并且实例之间不共享。
 
-**生产守卫。** 使用 `NODE_ENV=production` 时，如果配置的功能使用的契约没有存储，则在启动时失败，并列出每个缺失的接口：
+**可选合约。** 一个未配置即关闭的功能会自带一个合约，其在相应部分进行描述。注册表、生产守卫和下面的规则像六个合约一样适用于它，合约套件仅在名称在 `contracts` 中时才检查它。
 
-| 已配置 | 契约 |
+**生产守卫。** 使用 `NODE_ENV=production` 时，如果配置的功能使用的合约没有存储，则启动失败，并列出每个缺失的接口：
+
+| 配置项 | 合约 |
 | --- | --- |
-| 一个 `SessionCookieProvider` | `sessions` |
+| a `SessionCookieProvider` | `sessions` |
 | `accessToken`，带有刷新令牌 | `refreshTokens` |
-| `accessToken`，将 `refreshToken` 设置为 `false` | 无 |
+| `accessToken`，设置 `refreshToken` 为 `false` | 无 |
 | `mfa` | `mfa` |
-| `magicLink` | `sessions`、`magicLinks` |
-| `oidc` | `sessions`、`oidcStates` |
-| `passwordReset` | `sessions`、`emailTokens` |
+| `magicLink` | `magicLinks` |
+| `magicLink` 带有 `code` | 还有 `magicLinkCodes` |
+| `handoff` | `handoffs` |
+| `oidc` | `sessions`, `oidcStates` |
+| `passkey` | `sessions`, `passkeys` |
+| `passwordReset` | `sessions`, `emailTokens` |
 | `emailVerification` | `emailTokens` |
 
-如果没有 `mfa`，则禁用双因素认证：登录不会读取 `mfa` 契约。刷新令牌仅在有 `accessToken` 时存在，因此如果没有它，或者将 `refreshToken` 设置为 `false`，则仅通过全局登出和重置密码来结束会话。一个未被任何已配置功能使用的契约会在第一次读取时失败，而不是在内存中运行。模块选项中的 `allowInMemoryStorage: true` 仍然接受内存存储，但之后每次重启或部署都会使所有用户登出并忘记已注册的认证器，并且实例之间不共享任何内容。
+需要签入浏览器的魔术链接还需要 `sessions` 存储，这已由会话提供者的行要求；仅 [exchanges codes for tokens](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) 注册的应用不注册任何存储。没有 `mfa` 则禁用双因素认证：签入不读取 `mfa` 合约。刷新令牌仅在有 `accessToken` 时存在，因此如果没有它，或者设置 `refreshToken` 为 `false`，全局登出和重置密码仅结束会话。任何未被配置的功能使用的合约，在首次读取时失败，而不是在内存中运行。模块选项中的 `allowInMemoryStorage: true` 仍然接受内存存储，但之后每次重启或部署都会使所有用户登出并忘记已注册的认证器，并且实例之间不共享任何数据。
 
-**必须是原子的方法。** 决定某事只发生一次的任何判断语句，绝不能是先读取后写入。其他方法是纯粹的读取、插入和删除。没有一个会获取事务：认证状态是独立写入的，绝不是作为业务事务的一部分。
+**必须是原子的方法。** 任何决定某事只发生一次的逻辑都是一个条件语句，绝不是先读取后写入。其他方法是纯粹的读取、插入和删除。刷新令牌撤销和 `saveRefreshToken()` 中过期家庭的清理操作，首先锁定其 ID 顺序的行：在不同顺序锁定相同行的两个语句会导致死锁。没有一个操作会接管你的事务：认证状态是独立写入的，绝不是作为业务事务的一部分。
 
-| 契约 | 方法 | 必须是 | 原因 |
+| 合约 | 方法 | 必须是 | 原因 |
 | --- | --- | --- | --- |
-| `SessionStore` | `touchSession()` | 现有行的条件 `UPDATE`，仅将 `lastActiveAt` 推进 | 请求在登出后将会话写回会导致其恢复 |
-| `SessionStore` | `deleteSession()` | 一个 `DELETE`，根据行计数确定是否删除该行 | 两个会话轮换或一次轮换和一次登出，只有一个可以获胜 |
+| `SessionStore` | `touchSession()` | 现有行的条件 `UPDATE`，仅将 `lastActiveAt` 推进 | 请求在登出后将会话写回会将其恢复 |
+| `SessionStore` | `deleteSession()` | 一个 `DELETE`，根据行计数来解析是否已删除该行 | 对于一次会话的两次轮换，或一次轮换和一次登出，只有一个可以获胜 |
 | `RefreshTokenStore` | `markRefreshTokenUsed()` | 一个 `UPDATE ... WHERE used_at IS NULL`，计数行 | 窃贼和所有者同时刷新时不能都获胜 |
 | `MfaStore` | `saveTotp()` | 一个保留更大 `lastUsedStep` 的 upsert | 保存记录不应重新打开刚刚被声称的步骤 |
-| `MfaStore` | `claimTotpStep()`、`consumeRecoveryCode()` | 一个条件 `UPDATE`，一个 `DELETE`，计数行 | 重放的代码必须失败 |
-| `MfaStore` | `recordMfaFailure()` | 一个插入，然后计数，每个都单独提交 | 一次并行猜测的突发不应全部看到低计数 |
-| `MfaStore` | `saveRecoveryCodes()` | 一个事务：先删除，后插入 | 读取者绝不能看到一半的批次 |
-| `MagicLinkStore`、`OidcStateStore`、`EmailTokenStore` | `consumeMagicLink()`、`consumeOidcState()`、`consumeEmailToken()` | 一个 `DELETE ... RETURNING` | 一个链接不应登录两个浏览器，或设置两个密码 |
+| `MfaStore` | `claimTotpStep()`, `consumeRecoveryCode()` | 一个条件 `UPDATE`，一个计数行 `DELETE` | 重放的代码必须失败 |
+| `MfaStore` | `recordMfaFailure()` | 先插入后计数，每个操作单独提交 | 一次性的并行猜测不应都看到较低的计数 |
+| `MfaStore` | `saveRecoveryCodes()` | 一个事务：先删除后插入 | 读取者绝不能看到一半的批次 |
+| `MagicLinkCodeStore` | `saveMagicLinkCode()` | 先插入后计数，每个操作单独提交 | 并行请求不应都低于每个地址的代码上限 |
+| `MagicLinkCodeStore` | `attemptMagicLinkCodes()` | 一个 `UPDATE ... SET attempts = attempts + 1 ... RETURNING` | 一次性的并行猜测每个都应获得自己的计数 |
+| `HandoffStore` | `consumeHandoff()` | 一个 `DELETE ... RETURNING` | 一个交接代码不应两次签发令牌 |
+| `MagicLinkStore`, `OidcStateStore`, `EmailTokenStore` | `consumeMagicLink()`, `consumeOidcState()`, `consumeEmailToken()` | 一个 `DELETE ... RETURNING` | 一个链接不应同时签入两个浏览器或设置两个密码 |
+| `PasskeyStore` | `consumePasskeyChallenge()` | 一个 `DELETE ... RETURNING` | 对一个挑战的答案不应两次签入 |
+| `PasskeyStore` | `touchPasskey()` | 一个仅将计数器递增（或将 0 保持为 0）的条件 `UPDATE`，计数行 | 对于计数器为 6 和 5 的两个答案，较低的那个必须失败，否则 6 可能被重放 |
 
-一组刷新令牌在任何一个令牌被撤销时即被撤销，因此在撤销后保存的后继令牌也被撤销。待处理条目（魔术链接、OIDC 登录、电子邮件令牌）保持有界：每次保存都会删除已过期的，并且超过上限的按先过期顺序删除。
+一个刷新令牌族中的任何一个令牌被撤销时，整个族都被视为已撤销，因此在撤销后保存的后续记录也被撤销。待处理的条目（魔术链接、OIDC 登录、电子邮件令牌）保持有界：每次保存都会删除已过期的条目，并在超过上限后删除最先过期的条目。
 
-`touchSession()` 是尽力而为的：如果失败，请求将使用已读取的会话继续进行，并且一个 `session-touch-failed` 事件会报告它。`getSession()` 可以将 `extra` 设置为与会话一起查询读取的值，通常是其用户，用于 `SessionCookieProvider.validate()`。`createSession()` 从未接收到它，而 `listUserSessions()` 也没有设置它。
+`touchSession()` 是尽力而为的：如果失败，请求将使用已读取的会话继续执行，并且一个 `session-touch-failed` 事件会报告它。`getSession()` 可以将 `extra` 设置为会话读取的相同查询的值，通常是其用户，用于 `SessionCookieProvider.validate()`。`createSession()` 从未接收到它，而 `listUserSessions()` 也没有设置它。
 
-**使用 Prisma。** 教程中展示了使用 Drizzle 和 TypeORM 的存储，它们使用相同的表。Prisma 存储遵循相同的规则：
+**使用 Prisma。** 教程中展示了使用 Drizzle 和使用 TypeORM 的存储，它们使用相同的表。Prisma 存储遵循相同的规则：
 
-- **条件更新和删除**（`touchSession()`、`deleteSession()`、`markRefreshTokenUsed()`、`claimTotpStep()`、`consumeRecoveryCode()`）是带有条件在 `where` 中的 `updateMany()` 或 `deleteMany()`，并且它们的 `count`：`deleteSession()` 解析 `count > 0`。绝不应为 `touchSession()` 使用 `upsert()`：它可能会写回刚刚被删除的会话。
-- **`saveTotp()`** 在其 upsert 中需要 `GREATEST(..., excluded.last_used_step)`。Prisma 的 upsert API 不接受冲突行的表达式，因此它是原始 SQL，带有 `$executeRaw`。
-- **`consume` 方法**是带有每个条件在 `where` 中的 `delete()`（ID 和对于 `consumeEmailToken()` 的目的），当没有匹配项时抛出 `P2025`：将其转换为 `undefined`。
-- **`recordMfaFailure()`** 是两个独立的语句：一个 `create()`，然后是一个 `count()`。而不是 `prisma.$transaction([create, count])`，后者在一个事务中运行，该事务在计数后提交。
-- **`saveRecoveryCodes()`** 是需要事务的唯一方法：`$transaction()`，其数组形式也适用。
+- **条件更新和删除** (`touchSession()`, `deleteSession()`, `markRefreshTokenUsed()`, `claimTotpStep()`, `consumeRecoveryCode()`) 是使用 `updateMany()` 或 `deleteMany()` 配合 `where` 中的条件，以及它们的 `count`：`deleteSession()` 解析 `count > 0`。绝不能对 `touchSession()` 进行 `upsert()`：它可能会写回刚刚被删除的会话。
+- **刷新令牌撤销** (`revokeRefreshTokenFamily()`, `revokeUserRefreshTokens()`) 和 `saveRefreshToken()` 中的扫描首先锁定其行（按 id 顺序）。`updateMany()` 和 `deleteMany()` 不能这样做，因此它们是原始 SQL，使用 `$executeRaw`：`... WHERE id IN (SELECT id ... ORDER BY id FOR UPDATE)`。
+- **`saveTotp()`** 在其 upsert 中需要 `GREATEST(..., excluded.last_used_step)`。Prisma 的 upsert API 不接受冲突行的表达式，因此它是原始 SQL，使用 `$executeRaw`。
+- **`consume` 方法** 是使用 `where` 中的每个条件（id 以及对于 `consumeEmailToken()`，目的）的 `delete()`，当没有匹配项时抛出 `P2025`：将其转换为 `undefined`。
+- **`recordMfaFailure()`** 是两个独立的语句：一个 `create()`，然后是一个 `count()`。而不是 `prisma.$transaction([create, count])`，后者在一个事务中运行这两个语句，并在计数后提交。
+- **`saveRecoveryCodes()`** 是需要事务的唯一方法：`$transaction()`，其数组形式可在此处适用。
 
-使用 `@nestjs/authentication/testing` 中的套件进行测试，就像教程中做的那样。`authenticationStoreContract()` 返回其工厂返回的契约的任何测试运行器的案例。`concurrent: true` 添加了竞态条件：一个令牌的并行刷新、一个代码或链接的并行使用、失败代码的突发、登出与请求的竞态、一个会话的并行删除，以及一次轮换与登出或另一次轮换的竞态。使用带有连接池的 PostgreSQL 进行测试，其中读取然后写入的存储会使这些测试失败。`maxPending` 检查待处理条目的上限，为测试配置了一个小的上限。该套件在比较 `getSession()` 返回的内容时忽略 `extra`，因此连接用户的存储通过测试。
+**进行测试**，使用 `@nestjs/authentication/testing` 中的套件，就像教程中做的那样。`authenticationStoreContract()` 为任何测试运行器返回案例，对应于您的工厂返回的契约。`concurrent: true` 添加了竞态条件：单个令牌的并行刷新、单个代码或链接的并行使用、失败代码的突发、登出与请求的竞态、单个会话的并行删除，以及轮换与登出或另一个轮换的竞态。使用连接池的 PostgreSQL 进行运行，其中一个读取后写入的存储会使这些竞态失败。`maxPending` 检查待处理条目的上限，并为测试配置了较小的上限。该套件在比较 `getSession()` 返回的内容时忽略 `extra`，因此连接了用户的存储会通过。
 
 #### 参考
 
 ##### 模块选项
 
-`AuthenticationModule.forRoot()` 接受这些选项，`forRootAsync()` 工厂返回它们，但 `isGlobal` 和 `globalGuard` 保持在顶层。生命周期以毫秒或诸如 `'30s'`、`'15m'` 和 `'14d'` 的字符串表示，最长可达 100 年；更长的生命周期会在启动时失败。每个带有时钟的组还接受 `now`，一个返回纪元毫秒的函数，用于测试。
+`AuthenticationModule.forRoot()` 接受这些选项，而 `forRootAsync()` 工厂返回它们，但 `isGlobal` 和 `globalGuard` 保持在顶层。生命周期以毫秒或诸如 `'30s'`、`'15m'` 和 `'14d'` 的字符串表示（最长可达 100 年）为单位；更长的生命周期会在启动时失败。每个带有时钟的组还接受 `now`，一个返回纪元毫秒的函数，用于测试。
 
-| 选项 | 默认值 | 描述 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `isGlobal` | `true` | 全局注册该模块。 |
-| `globalGuard` | `true` | 将 `AuthenticationGuard` 注册为全局守卫。使用 `false` 时，路由在使用 `@UseGuards(AuthenticationGuard)` 之前保持开放。 |
-| `allowInMemoryStorage` | `false` | 在一个特征使用的契约没有存储时启动。参见 [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database)。 |
-| `session.cookieName` | `__Host-sid` | 会话 Cookie；当 `cookie` 规则排除 `__Host-` 前缀时使用。 |
+| `isGlobal` | `true` | 全局注册该 模块。 |
+| `globalGuard` | `true` | 将 `AuthenticationGuard` 注册为全局 守卫。使用 `false` 时，路由在使用 `@UseGuards(AuthenticationGuard)` 之前保持开放。 |
+| `allowInMemoryStorage` | `false` | 在一个功能所使用的契约没有存储时启动 `NODE_ENV=production`。参见 [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database)。 |
+| `session.cookieName` | `__Host-sid` | 会话 Cookie；当 `cookie` 规则排除 `__Host-` 前缀时，为 `sid`。 |
 | `session.absoluteTtl` | `'7d'` | 会话的最大生命周期，无论其活跃程度如何。 |
-| `session.idleTtl` | `'1d'` | 空闲超时，活动会延长此时间。`0` 会禁用它。 |
-| `session.touchInterval` | `'1m'` | 最多多久将活动写入存储。短于 `idleTtl`，除非是 `0`：更长的生命周期会在启动时失败，因为活跃用户将被视为空闲而登出。 |
+| `session.idleTtl` | `'1d'` | 空闲超时，活动可延长。`0` 关闭此功能。 |
+| `session.touchInterval` | `'1m'` | 最多多久将活动写入存储。短于 `idleTtl`，除非是 `0`：后者在启动时失败，因为活跃用户将被视为空闲而注销。 |
 | `session.cookie` | `secure: true`, `sameSite: 'lax'`, `path: '/'` | Cookie 属性：`secure`, `sameSite`, `path`, `domain`。`HttpOnly` 始终设置。 |
-| `session.trustedOrigins` | none | 其他可能使用会话 Cookie 进行写入和登录的来源。 |
-| `session.metadata` | none | 登录请求的函数，其结果会与每个新会话一起存储。参见 [Let customers manage their sessions](/security/authentication#let-customers-manage-their-sessions)。 |
-| `password.logN` | `17` | scrypt 成本 N 的以 2 为底的对数，一个从 10 到 22 的整数。`r`（默认 `8`，最高 32）、`p`（`1`，最高 16）、`keyLength`（`32`）和 `saltLength`（`16`，两者从 16 到 64）设置其他参数。一个哈希最多可能占用 1 GiB 内存 (128·N·r 字节) 和默认工作量的 16 倍 (N·r·p)，因此当 `r` 为 8 时，`logN` 停止在 20。 |
-| `accessToken.key` | required | 至少 32 字节的 HS256 密钥，或用于 RS256、ES256 或 EdDSA 的私钥，以 PEM 文本或 `KeyObject` 形式提供。JWK 或 DER 密钥会在启动时失败：使用 `createPrivateKey()` 导入。参见 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)。 |
-| `accessToken.alg` | from the key | 签名算法：使用密钥的 HS256，使用私钥自身的算法。 |
+| `session.trustedOrigins` | none | 其他可能使用会话 Cookie 进行写入和签入的来源。 |
+| `session.metadata` | none | 签入请求的一个函数，其结果与每个新会话一起存储。参见 [Let customers manage their sessions](/security/authentication#let-customers-manage-their-sessions)。 |
+| `password.logN` | `17` | scrypt 成本 N 的以 2 为底的对数，一个从 10 到 22 的整数。`r`（默认 `8`，最高 32）、`p`（`1`，最高 16）、`keyLength`（`32`）和 `saltLength`（`16`，两者从 16 到 64）设置其他参数。一个哈希最多可占用 1 GiB 内存 (128·N·r 字节) 和默认工作量的 16 倍 (N·r·p)，因此使用 `r` 为 8 时，`logN` 停止在 20。 |
+| `accessToken.key` | required | 至少 32 字节的 HS256 密钥，或 RS256、ES256 或 EdDSA 的私钥，以 PEM 文本或 `KeyObject` 形式提供。JWK 或 DER 密钥在启动时失败：使用 `createPrivateKey()` 导入。参见 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)。 |
+| `accessToken.alg` | from the key | 签名算法：使用密钥的 HS256，使用私钥自身的密钥。 |
 | `accessToken.issuer`, `audience` | none | 写入和检查每个令牌的 `iss` 和 `aud` 声明。 |
 | `accessToken.ttl` | `'15m'` | 访问令牌的生命周期。 |
 | `accessToken.kid`, `type` | none, `JWT` | `kid` 和 `typ` 头部。 |
-| `refreshToken` | on with `accessToken` | `false` 仅签发访问令牌，不包含刷新令牌和不包含 `RefreshTokenStore`。参见 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)。 |
+| `refreshToken` | on with `accessToken` | `false` 仅签发访问令牌，不包含刷新令牌和 `RefreshTokenStore`。参见 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)。 |
 | `refreshToken.ttl` | `'30d'` | 单个刷新令牌的生命周期。 |
 | `refreshToken.absoluteTtl` | `'90d'` | 刷新令牌家族的最大生命周期，无论其旋转频率如何。 |
-| `mfa.encryption` | required | `keys`，一个 AES-256-GCM 密钥列表，最新在前，加上 `migratePlaintext`（默认 `false`）；或使用 `false` 以明文存储密钥。参见 [Add two-factor authentication](/security/authentication#add-two-factor-authentication)。 |
-| `mfa.issuer` | none | 认证应用显示的名称。 |
+| `mfa.encryption` | required | `keys`，一个 AES-256-GCM 密钥列表，按最新到旧排序，加上 `migratePlaintext`（默认 `false`）；或 `false` 以明文存储密钥。参见 [Add two-factor authentication](/security/authentication#add-two-factor-authentication)。 |
+| `mfa.issuer` | none | 身份验证器应用显示的名称。 |
 | `mfa.window` | `1` | 当前时间两侧可接受的 30 秒步长，一个从 0 到 10 的整数。 |
-| `mfa.maxAttempts` | `5` | 在每次代码被拒绝之前，允许的失败代码次数，一个至少为 1 的整数。 |
-| `mfa.lockoutWindow` | `'15m'` | 失败代码计数的窗口期。 |
+| `mfa.maxAttempts` | `5` | 在每个代码被拒绝之前，允许的失败代码次数，一个至少为 1 的整数。 |
+| `mfa.lockoutWindow` | `'15m'` | 失败代码计数的时间窗口。 |
 | `mfa.recoveryCodes` | `10` | 每批次的恢复代码数量，一个至少为 1 的整数。 |
 | `mfa.pendingTtl` | `'10m'` | 会话等待第二因子的最长时间。 |
 | `emailVerification.url` | required | 页面验证链接打开。`ttl` 默认为 `'24h'`。参见 [Verify email addresses](/security/authentication#verify-email-addresses)。 |
 | `passwordReset.url` | required | 页面重置链接打开。`ttl` 默认为 `'1h'`。参见 [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords)。 |
 | `magicLink.url` | required | 页面魔术链接打开。`ttl` 默认为 `'15m'`。参见 [Add magic-link sign-in](/security/authentication#add-magic-link-sign-in)。 |
-| `magicLink.bindToBrowser` | `true` | 仅在请求该链接的浏览器中接受链接。 |
+| `magicLink.bindToBrowser` | `true` | 仅在请求它的浏览器中接受链接。 |
 | `magicLink.cookie` | `secure: true` | `__Host-magic_link_tx` 交易 Cookie 的属性。 |
-| `oidc.callbackUrl` | required | 公共回调 URL，其中使用 `:provider` 替换提供者名称，或一个返回该 URL 的请求函数。参见 [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google)。 |
-| `oidc.providers` | required | 按名称配置的提供者，例如 `google()`、`github()` 和 `microsoft()`，它还接受目录的 `tenant` id，或一个返回该名称的函数。参见 [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google)。 |
+| `magicLink.code` | off | `true` 每次链接都发送代码。一个对象设置 `length`（`6`，6 到 10 位数字）、`maxAttempts`（每个代码的猜测次数）和 `maxPerEmail`（每个地址等待的代码数）。参见 [Add a sign-in code to the magic-link email](/security/authentication#add-a-sign-in-code-to-the-magic-link-email)。 |
+| `handoff.redirectUris` | required | 签入可能被传递的回调 URL，必须精确匹配：`https:`，环回地址上的 `http:`，或您应用的方案。需要 `accessToken`。参见 [Hand a magic link to the mobile app](/security/authentication#hand-a-magic-link-to-the-mobile-app)。 |
+| `handoff.ttl` | `'5m'` | 传递代码的生命周期。 |
+| `oidc.callbackUrl` | required | 公共回调 URL，用 `:provider` 替换提供者名称，或一个返回该 URL 的请求函数。参见 [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google)。 |
+| `oidc.providers` | required | 按名称配置的提供者，例如 `google()`、`github()` 和 `microsoft()`，它还接受目录的 `tenant` id，或一个返回名称的函数。参见 [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google)。 |
 | `oidc.redirectAfterLogin` | `/` | 登录没有 `redirectTo` 时到达的页面。 |
-| `oidc.transactionTtl` | `'10m'` | 从重定向到回调之间登录允许花费的时间。 |
+| `oidc.transactionTtl` | `'10m'` | 从重定向到回调期间登录可能花费的时间。 |
 | `oidc.cookie` | `secure: true` | `__Host-oidc_tx` 交易 Cookie 的属性。 |
-| `oidc.discoveryTtl`, `clockTolerance` | `'1h'`, `'30s'` | 发现文档的信任时长以及 ID 令牌时间声明的容忍度。 |
+| `oidc.discoveryTtl`, `clockTolerance` | `'1h'`, `'30s'` | 信任发现文档的时长以及 ID 令牌时间声明的容差范围。 |
+| `passkey.rpId`, `rpName` | required | 网站的域名，密钥对绑定的域名，以及设备显示的名称。参见 [Add passkey sign-in](/security/authentication#add-passkey-sign-in)。 |
 
-`emailVerification`、`passwordReset`、`magicLink` 和 `oidc` 功能还需要注册同名的处理程序；缺少其中任何一个都会在启动时失败。超出上述范围的值，包括 `Number()` 对未设置的环境变量的判断中的 `NaN`，也会导致启动失败。
+|
+| `passkey.origins` | required | 允许注册通行密钥和使用通行密钥登录的源。 |
+| `passkey.timeout` | `'5m'` | 挑战持续的时间以及浏览器的超时时间。 |
+| `passkey.userVerification` | `'required'` | 设备是否必须验证客户（指纹、面部、PIN）。`'preferred'` 也接受仅检查有人在场的设备。 |
+| `passkey.bindToBrowser` | `true` | 仅接受来自请求其选项的浏览器的登录。 |
+| `passkey.cookie` | `secure: true` | `__Host-passkey_tx` 交易 Cookie 的属性。`emailVerification`、`passwordReset`、`magicLink` 和 `oidc` 功能也需要具有相同名称的已注册处理程序；缺少其中任何一个都会在启动时失败。这同样适用于超出上述范围的值，包括 `NaN`，即对未设置的环境变量的 `Number()`。
 
 ##### 路由选项
 
@@ -4032,10 +4807,10 @@ describe('Authentication (e2e)', () => {
 
 | 选项 | 描述 |
 | --- | --- |
-| `optional` | 允许匿名调用者通过，用户为 `null`。凭据无效仍返回 401。 |
-| `mfa` | 要求经过验证的第二因素：一个已验证的会话，或一个 `amr` 包含 `mfa`、`otp` 或 `hwk` 的 JWT。API 密钥永远不满足此要求。参见 [Add two-factor authentication](/security/authentication#add-two-factor-authentication)。 |
-| `verifiedEmail` | 要求经过验证的电子邮件地址，否则返回 403 附带 `email_unverified`。参见 [Read the current user](/security/authentication#read-the-current-user)。 |
-| `providers` | 只有这些提供者类或它们的子类才能认证此路由。 |
+| `optional` | 允许匿名调用者通过，将 `null` 作为用户。凭据错误仍返回 401。 |
+| `mfa` | 要求验证的第二因素：已验证的会话，或其 `amr` 包含 `mfa`、`otp` 或 `hwk` 的 JWT。API 密钥永远不满足此要求。参见 [Add two-factor authentication](/security/authentication#add-two-factor-authentication)。 |
+| `verifiedEmail` | 要求验证的电子邮件地址，或返回 403 并附带 `email_unverified`。参见 [Read the current user](/security/authentication#read-the-current-user)。 |
+| `providers` | 只有这些提供者类或它们的子类才能认证该路由。 |
 
 ##### API 密钥
 
@@ -4044,33 +4819,35 @@ describe('Authentication (e2e)', () => {
 | 选项 | 默认值 | 描述 |
 | --- | --- | --- |
 | `prefix` | required | 每个密钥都以 `cat_<id>_<secret>` 开始：1 到 16 个小写字母和数字，以字母开头。 |
-| `realm` | `api` | `WWW-Authenticate` 挑战中的领域。 |
+| `realm` | `api` | `WWW-Authenticate` 挑战中的域。 |
 
-您的子类实现 `findKey(id)`，该方法返回密钥的存储的 `hash`、其 `user` 和其 `expiresAt`，或者对于不存在、已被撤销或所有者已消失的密钥返回 `null`。`generate()` 以 `key` 的形式返回一个新密钥，该密钥只显示一次，并附带 `id` 和 `hash` 以供存储。使用密钥发起的请求中，会话是该密钥的 `keyId` 和 `expiresAt`，其中 `method` 设置为 `api-key`。
+您的子类实现 `findKey(id)`，返回密钥的存储的 `hash`、其 `user` 和其 `expiresAt`，或者对于不存在、已被撤销或所有者已消失的密钥返回 `null`。`generate()` 以 `key` 的形式返回一个新密钥，仅显示一次，并附带 `id` 和 `hash` 用于存储。对于使用密钥发出的请求，会话是密钥的 `keyId` 和 `expiresAt`，其中 `method` 设置为 `api-key`。
 
 ##### 事件
 
-`AuthenticationEvents` 在其 `events$` 可观察对象上发布每个事件，同时在 `nestjs:authentication:<type>` 诊断通道上发布，例如 `nestjs:authentication:sign-in`。
+`AuthenticationEvents` 在其 `events$` 可观察对象和 `nestjs:authentication:<type>` 诊断通道上发布每个事件，例如 `nestjs:authentication:sign-in`。
 
 | 类型 | 有效载荷 | 何时 |
 | --- | --- | --- |
 | `sign-in` | `userId`、`sessionId` 或 `tokenFamilyId`、`method`、`mfa`、`metadata` | `SignInService.signIn()` 或 `TokenService.issue()` 登录用户 |
 | `sign-out` | `userId`、`sessionId`、`tokenFamilyId` 或 `everywhere` | 会话、刷新令牌家族或全部结束 |
 | `mfa-verified` | `userId`、`method` (`totp` 或 `recovery-code`) | 接受了代码 |
-| `mfa-failed` | `userId`、`method`、`failures`、`locked` | 代码被拒绝，包括在锁定期间 |
-| `mfa-enabled` | `userId`、`replaced` | 确认了认证器 |
-| `mfa-disabled` | `userId` | 移除了认证器和恢复代码 |
+| `mfa-failed` | `userId`、`method`、`failures`、`locked` | 拒绝了代码，包括在锁定期间 |
+| `mfa-enabled` | `userId`、`replaced` | 确认了身份验证器 |
+| `mfa-disabled` | `userId` | 移除了身份验证器和恢复代码 |
 | `recovery-codes-generated` | `userId`、`count` | 新的恢复代码批次替换了旧的 |
 | `refresh-token-reused` | `userId`、`tokenFamilyId` | 消耗的刷新令牌返回，并且其家族已被撤销 |
 | `password-reset-requested` | `email`、`userId` (对于未知地址缺失) | 有人请求重置链接 |
 | `password-reset` | `userId` | 重置链接设置了新密码 |
 | `email-verified` | `userId`、`email` | 使用了验证链接 |
-| `magic-link-refused` | `reason` (`not-this-browser`、`unknown`、`expired` 或 `refused`)、`email` | 魔术链接未登录任何人 |
+| `magic-link-refused` | `reason` (`not-this-browser`、`unknown`、`expired`、`refused`，对于代码也包括 `code` 或 `locked`)、`email` | 魔术链接或随附的代码未登录任何人 |
+| `handoff-refused` | `reason` (`unknown`、`expired` 或 `verifier`)、`userId` | 传递代码未颁发任何令牌 |
 | `session-touch-failed` | `userId`、`sessionId`、`error` | `SessionStore.touchSession()` 失败；请求继续进行，会话的空闲截止时间未移动 |
+| `passkey-refused` | `reason` (`browser`、`challenge`、`origin`、`signature`、`counter`、`refused` 等) | 通行密钥未登录任何人或未证明任何内容 |
 
 ##### 错误
 
-`AuthenticationError` 是包错误的基类。它携带 `status`，并且可选地携带 `code`、`details` 和 `challenge`（`WWW-Authenticate` 头部）。从处理程序或其调用的任何地方抛出时，它成为 Nest 自己的 HTTP 异常、GraphQL `UNAUTHENTICATED`、一个 `WsException` 或一个 `RpcException`。它的 `code` 是 Nest 的 `errorCode`。在 HTTP 和 GraphQL 上，它设置在异常上，因此异常过滤器读取 `exception.errorCode`，Nest 将其放入正文，或在 GraphQL 中放入 `extensions.originalError`。ws 和 rpc 有效载荷携带相同的 `errorCode` 键。带有消息的拒绝也会像始终那样将代码作为 `error` 发送。一个纯对象 `details` 作为 `details` 发送；错误的其余部分（`cause`，堆栈）不会到达客户端。例如，使用 `too_many_attempts` 作为 `code` 并在 `details` 中使用 `retryAfter: 30` 的 `new AuthenticationError('Too many attempts', options)` 回复：
+`AuthenticationError` 是包错误的基类。它携带 `status`，并可选地携带 `code`、`details` 和 `challenge`（`WWW-Authenticate` 头部）。从处理程序或其调用的任何地方抛出时，它成为 Nest 自己的 HTTP 异常、GraphQL `UNAUTHENTICATED`、一个 `WsException` 或一个 `RpcException`。它的 `code` 是 Nest 的 `errorCode`。在 HTTP 和 GraphQL 上，它设置在异常上，因此异常过滤器读取 `exception.errorCode`，Nest 将其放入正文，或在 GraphQL 中放入 `extensions.originalError`。ws 和 rpc 有效载荷携带相同的 `errorCode` 键。带有消息的拒绝也会像始终那样将代码作为 `error` 发送。`details`，一个纯对象，像原样作为 `details` 发送；错误的任何其他部分（`cause`，堆栈）都不会到达客户端。例如，`new AuthenticationError('Too many attempts', options)` 带有 `too_many_attempts` 作为 `code`，并在 `details` 中回答：
 
 ```json
 {"message":"Too many attempts","error":"too_many_attempts","statusCode":401,"errorCode":"too_many_attempts","details":{"retryAfter":30}}
@@ -4079,17 +4856,18 @@ describe('Authentication (e2e)', () => {
 
 | 错误 | 状态 | `errorCode` | `error` | 何时 |
 | --- | --- | --- | --- | --- |
-| `AuthenticationError` | 401 | 任何 `code`，如果有 | 其 `code`；否则带有消息的 `Unauthorized`，无消息则无 | 凭据无效，或没有用户但有 `requireUser()` (无消息，无代码) |
+| `AuthenticationError` | 401 | 任何 `code` | 其 `code`；否则带有消息的 `Unauthorized`，无消息则无 | 凭据错误，或没有用户的 `requireUser()`（无消息，无代码） |
 | `JwtError` | 401 | 无 | `Unauthorized` | 令牌格式错误、签名错误、已过期或用于其他发行者或受众 |
 | `RefreshTokenError` | 401 | 无 | `Unauthorized` | 刷新令牌无效、已过期或重复使用；`reason` 说明了哪个 |
-| `MagicLinkError` | 401 | `not_this_browser` | `not_this_browser` | 魔术链接在请求它的浏览器之外的浏览器中打开，或在该浏览器请求了五个较新的链接之后 |
-| `MfaAlreadyEnrolledError` | 409 | 无 | `Conflict` | 对于已确认认证器的用户，有 `enroll()` 但没有 `replace: true` |
+| `MagicLinkError` | 401 | `not_this_browser` | `not_this_browser` | 魔术链接在除请求它的浏览器外的其他浏览器中打开，或输入了其代码，或在该浏览器请求了五个更新的链接之后 |
+| `MfaAlreadyEnrolledError` | 409 | 无 | `Conflict` | 对于已确认身份验证器的用户，缺少 `enroll()` 而没有 `replace: true` |
+| `PasskeyError` | 401 | `passkey_refused` | `passkey_refused` | `verifyRegistration()` 拒绝了新的通行密钥；`reason` 说明了原因 |
 
-当任何提供者不识别任何凭据时，守卫返回 401 附带 `missing_credentials`，且没有 `error`：
+当任何提供者不识别任何凭据时，守卫返回 401 并附带 `missing_credentials`，且没有 `error`：
 
 ```json
 {"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}
 
 ```
 
-这涵盖了没有凭据的请求、陈旧或未知的会话 Cookie（这算作无，因此可选路由仍可工作），以及路由的 `providers` 不接受的凭据。守卫和 `TokenService.issue()` 在缺少第二因素时也返回 401 附带 `mfa_required`，在 `verifiedEmail` 路由上返回 403 附带 `email_unverified`，两者都作为 `errorCode` 和 `error`。OIDC 路由对错误的或伪造的回调返回 400，当提供者的回答验证失败或链接流程没有已登录会话时返回 401，当解析器拒绝账户或链接流程从其他站点启动时返回 403，对于未配置的提供者名称返回 404，当无法到达或配置错误的提供者时返回 502，例如非 https 端点或无法加载的密钥集。`SignInService.signIn()` 和 `MagicLinkService.create()` 对来自其他源的请求返回 403。
+这涵盖了没有凭据的请求、陈旧或未知的会话 Cookie（这算作无，因此可选路由仍可工作），以及路由的 `providers` 不接受的凭据。守卫和 `TokenService.issue()` 在缺少第二因素时也返回 401 并附带 `mfa_required`，在 `verifiedEmail` 路由上返回 403 并附带 `email_unverified`，两者都以 `errorCode` 和 `error` 的形式出现。OIDC 路由对错误的或伪造的回调返回 400，当提供者的答案验证失败或链接流程没有已登录的会话时返回 401，当解析器拒绝账户或链接流程从其他站点启动时返回 403，对于未配置的提供者名称返回 404，当无法到达或配置错误的提供者时返回 502（例如，非 https 端点或无法加载的密钥）。`SignInService.signIn()` 和 `MagicLinkService.create()` 对从其他源发布的请求返回 403。
