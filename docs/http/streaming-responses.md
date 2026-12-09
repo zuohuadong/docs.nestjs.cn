@@ -1,11 +1,11 @@
 <!-- 此文件从 content/http/streaming-responses.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:59:38.427Z -->
+<!-- 生成时间: 2026-12-09T14:37:28.943Z -->
 <!-- 源文件: content/http/streaming-responses.md -->
-<!-- 源哈希: 783da72e7e3754b26a1ba161191cc4bb -->
+<!-- 源哈希: 2a8d1a3d7f9f199e2dfed6e983495796 -->
 
 ### 流式响应
 
-路由处理程序可以返回一个 Web 标准 `Response`、一个 `ReadableStream` 或一个异步可迭代对象，例如异步生成器。Nest 会在生成时立即发送它，并处理背压，当客户端断开连接时停止它。它在 Express、Fastify 和 Node 适配器上表现相同。
+路由处理程序可以返回一个 Web 标准的 `Response`、一个 `ReadableStream` 或一个异步可迭代对象，例如异步生成器。Nest 会在生成时立即发送它，并处理背压，当客户端断开连接时停止它。它在 Express、Fastify 和 Node 适配器上表现相同。
 
 适用于生成时间较长或太大而无法在内存中保存的答案：LLM 的 token、代理到另一个 API 的请求、大型导出文件。
 
@@ -70,7 +70,7 @@ ticker() {
 | :--- | :--- | :--- |
 | String | UTF-8 文本 | `text/plain; charset=utf-8` |
 | `Uint8Array`, `Buffer`, 其他二进制数据 | 原始字节 | `application/octet-stream` |
-| 任何其他内容 | 一行 JSON ([NDJSON](https://ndjson.org)) | `application/x-ndjson` |
+| 任何其他内容 | 一行 JSON ([NDJSON](https://github.com/ndjson/ndjson-spec)) | `application/x-ndjson` |
 
 第一个块决定了默认的 `Content-Type`。使用 `@Header()` 设置自己的值，它具有最高优先级：
 
@@ -109,7 +109,7 @@ createJob() {
 
 #### 错误
 
-头部会等待第一个块，因为一旦发送，任何异常过滤器都无法响应。因此，在第一个块之前的错误就像路由处理程序中的任何其他错误一样：它会通过 [exception filters](/overview/exception-filters)，客户端会收到一个正确的错误响应。
+头部会等待第一个块，因为一旦发送，任何异常过滤器都无法响应。因此，在第一个块之前的错误就像路由处理程序中的任何其他错误一样：它会经过 [exception filters](/overview/exception-filters)，客户端会收到适当的错误响应。
 
 ```typescript
 @Get('story')
@@ -124,7 +124,7 @@ async *story() {
 
 ```
 
-要提前发送头部（例如，以便客户端知道连接已打开），请先产生一个空字符串。从那时起，错误将无法到达异常过滤器。
+要提前发送头部（例如，让客户端知道连接已打开），请先产生一个空字符串。从那时起，错误将无法到达异常过滤器。
 
 一旦头部发送，就会记录错误，并且连接会突然关闭而不是结束，这样截断的答案就不会被误认为是完整的：`fetch()` 在读取主体时拒绝，而 `curl` 报告错误。如果您的客户端需要知道发生了什么错误，请将其作为流的一部分进行流式传输，并在生成器中自行捕获错误。
 
@@ -136,7 +136,7 @@ async *story() {
 
 - `ReadableStream` 或 `Response` 的主体被取消，这会立即调用其 `cancel()`；
 - Node.js `Readable` 被销毁；
-- 异步生成器的 `return()` 被调用，它会运行其 `finally` 块。
+- 异步生成器的 `return()` 被调用，这会运行其 `finally` 块。
 
 ```typescript
 @Get('story')
@@ -155,7 +155,7 @@ async *story() {
 
 > warning **警告** JavaScript 会将 `return()` 排队，直到异步生成器的下一个 `yield`，因此在一个 `await` 中等待的生成器仅在该 `await` 稳定后才停止。如果上游可能长时间静默，请使用 `ReadableStream`，其 `cancel()` 会立即运行。
 
-停止流并不总是停止为其提供数据源的进程。例如，取消 AI SDK `toTextStreamResponse()` 的 `Response` 会使模型调用运行到结束并产生费用，除非中止其 `abortSignal`。要实现在客户端离开时停止调用，请从 `cancel()` 中中止它：
+停止流并不总是停止提供它的源头。例如，取消 AI SDK `toTextStreamResponse()` 的 `Response` 会使模型调用运行到结束并产生费用，除非中止了其 `abortSignal`。要实现在客户端离开时停止调用，请从 `cancel()` 中中止它：
 
 ```typescript
 @Post('chat')
@@ -184,33 +184,33 @@ chat(@Body() { messages }: ChatDto) {
 
 #### 慢速客户端
 
-下一个数据块仅在客户端可以接收时才被读取，因此读取缓慢的客户端会减慢提供者而非填满服务器内存。一个异步生成器会停在其 `yield` 处暂停，并且不会调用 `ReadableStream` 的 `pull()`。
+下一个数据块仅在客户端可以接收时才读取，因此读取缓慢的客户端会减慢提供者的速度，而不是填满服务器的内存。一个异步生成器会停在其 `yield` 处，而 `ReadableStream` 的 `pull()` 不会被调用。
 
-Nest 和客户端之间仍可能保留数据块。[compression](/http/compression) 中间件和 nginx 等代理会缓冲响应：对于 nginx，设置 `X-Accel-Buffering: no` 头部。
+Nest 和客户端之间仍可能缓存数据块。[compression](/http/compression) 中间件和 nginx 等代理会缓冲响应：对于 nginx，设置 `X-Accel-Buffering: no` 头部。
 
 #### HEAD 请求
 
-`HEAD` 请求不读取流：生成器甚至不会启动，并且 `ReadableStream` 会被取消。状态和头部像往常一样发送，但由于第一个数据块从未被读取，依赖默认 `Content-Type` 的路由会返回 `application/octet-stream`。如果重要，请使用 `@Header()` 设置它。
+`HEAD` 请求不读取流：生成器甚至不会开始，并且 `ReadableStream` 会被取消。状态和头部像往常一样发送，但由于第一个数据块从未被读取，依赖默认 `Content-Type` 的路由会返回 `application/octet-stream`。如果重要，请使用 `@Header()` 设置它。
 
 #### 拦截器
 
-[interceptor](/overview/interceptors) 将流视为单个值，该值在流开始前到达拦截器。因此，其 `finalize()` 和 `timeout()` 在流完成前就结束了，拦截器看不到数据块。
+[interceptor](/overview/interceptors) 拦截器将流视为单个值，它在流开始之前到达拦截器。因此，其 `finalize()` 和 `timeout()` 在流完成之前就执行完毕，拦截器看不到数据块。
 
-流不能作为其他事物的组成部分发送。如果拦截器将其放入一个普通对象中，或者像全局拦截器那样将每个结果放在一个 `data` 键下，Nest 会发送它找到的流，而其他路由会保留其包装。Nest 只查找一层深度：嵌套更深或由类实例持有的流会被像任何其他值一样进行 序列化。拦截器还可以：
+流不能作为其他事物的组成部分发送。如果拦截器将其放入普通对象中，或者像全局拦截器那样将每个结果放在 `data` 键下，Nest 会发送它找到的流，而其他路由会保持其包装。Nest 只查找一层深：嵌套更深或由类实例持有的流，会像任何其他值一样被序列化。拦截器还可以：
 
 - 传递它，如 `tap()` 所示；
 - 用另一个流替换它，例如读取第一个并修改每个数据块的流；
 - 返回任何其他值，例如通知或 `null`，Nest 会发送该值。
 
-一个拦截器将其转换为普通值的流（例如进行 JSON 往返）将作为该值发送：异步生成器为空 JSON 对象或一个 `ReadableStream`。未发送的处理程序流在响应结束后停止，因此拦截器不能在之后继续读取它。
+拦截器将其转换为普通值的流（例如进行 JSON 往返）将作为该值发送：异步生成器为空 JSON 对象或 `ReadableStream`。未发送的处理程序流在响应结束后停止，因此拦截器不能在之后继续读取它。
 
-`ClassSerializerInterceptor` 和 `StandardSchemaSerializerInterceptor` 用一个流替换了原始流，该流在产生每个对象时对其进行 [serializes](/application/serialization)，因此 `@Exclude()`、`@Expose()` 组、`@Transform()` 和模式应用于每一行 JSON。字符串和二进制数据块按原样发送，也包括 `Response` 和未处于对象模式的 Node.js `Readable`，并且在没有模式的路由上，`StandardSchemaSerializerInterceptor` 会保持流不变。
+`ClassSerializerInterceptor` 和 `StandardSchemaSerializerInterceptor` 用一个流替换流，该流在产生每个对象时对其进行 [serializes](/application/serialization)，因此 `@Exclude()`、`@Expose()` 组、`@Transform()` 和模式应用于每一行 JSON。字符串和二进制数据块按原样发送，也包括 `Response` 和未处于对象模式的 Node.js `Readable`，并且在没有模式的路由上，`StandardSchemaSerializerInterceptor` 不会更改流。
 
-在它们外部绑定的拦截器会接收到一个异步可迭代对象，而不是一个 `ReadableStream` 或一个对象模式的 `Readable`。客户端断开连接和 `HEAD` 请求会像没有这些拦截器时一样停止处理程序的流。如果一个对象因为 `@Transform()` 抛出或对象不匹配模式而无法 序列化，它会像任何其他 [error](/http/streaming-responses#errors) 一样使流失败：在第一个数据块之前返回 500，并在之后关闭连接。
+在它们外部绑定的拦截器会接收一个异步可迭代对象，而不是 `ReadableStream` 或对象模式的 `Readable`。客户端断开连接和 `HEAD` 请求会像没有这些拦截器时一样停止处理程序的流。如果一个对象因为 `@Transform()` 抛出或对象不匹配模式而无法序列化，它会像任何其他 [error](/http/streaming-responses#errors) 一样使流失败：在第一个数据块之前返回 500，并在之后关闭连接。
 
 #### 使用 @Res() 的处理程序
 
-注入响应并使用 `@Res()` 的处理程序会自行发送响应，因此 Nest 会忽略其返回值，生成器永远不会启动。使用 `@Res()` 的 `passthrough` 选项时，返回的流会像往常一样发送。
+注入响应并使用 `@Res()` 的处理程序会自行发送响应，因此 Nest 会忽略其返回值，生成器永远不会开始。使用 `@Res()` 的 `passthrough` 选项时，返回的流会像往常一样发送。
 
 #### 选择流式传输方式
 

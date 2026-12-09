@@ -54,7 +54,7 @@ By default, the JSON response body contains two properties:
 
 To override only the message portion of the JSON response body, supply a string in the `response` argument. To override the entire JSON response body, pass an object in the `response` argument. Nest serializes the object and returns it as the JSON response body.
 
-> info **Hint** An `Error` instance passed as the `response` argument is not serialized into the response body. Nest sends the default `{{ '{' }} statusCode, message {{ '}' }}` body for the status instead, so the properties of the error are not exposed to the client. To keep the original error for logging, pass it as the `cause` instead.
+> info **Hint** An `Error` instance passed as the `response` argument is not serialized into the response body. Nest sends the default `{{ '{' }} statusCode, message {{ '}' }}` body for the status instead, so the properties of the error are not exposed to the client. To keep the original error for logging, pass it as the `cause` instead. This applies only to the `response` argument itself: an error nested in a response object, such as `{{ '{' }} message: 'Payment failed', error {{ '}' }}`, is serialized like any other value, and some errors serialize a lot (an `AxiosError` includes the request headers and the stack trace). Pass such errors as the `cause`, too.
 
 The second constructor argument, `status`, should be a valid HTTP status code. Best practice is to use the `HttpStatus` enum imported from `@nestjs/common`.
 
@@ -269,7 +269,7 @@ export class HttpExceptionFilter {
 
 > info **Hint** All exception filters should implement the generic `ExceptionFilter<T>` interface. This requires you to provide the `catch(exception: T, host: ArgumentsHost)` method with its indicated signature. `T` indicates the type of the exception.
 
-> warning **Warning** If you are using `@nestjs/platform-fastify`, use `response.send()` instead of `response.json()`, and import the corresponding types from `fastify`.
+> warning **Warning** If you are using `@nestjs/platform-fastify`, use `response.send()` instead of `response.json()`, and import the corresponding types from `fastify`. With `@nestjs/platform-node`, the example works unchanged.
 
 The `@Catch(HttpException)` decorator binds the required metadata to the exception filter, telling Nest that this particular filter is looking for exceptions of type `HttpException` and nothing else. The `@Catch()` decorator accepts a single parameter or a comma-separated list, which lets you set up the filter for several types of exceptions at once.
 
