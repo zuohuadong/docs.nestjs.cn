@@ -1,11 +1,11 @@
 <!-- 此文件从 content/migrating/fastapi.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:34:36.249Z -->
+<!-- 生成时间: 2026-12-10T16:42:59.228Z -->
 <!-- 源文件: content/migrating/fastapi.md -->
-<!-- 源哈希: fc4e00cc2cae8d521d00b32faa61ef09 -->
+<!-- 源哈希: 8e7d5fe573dc24cc9198298d79075a9f -->
 
 ### 来自 FastAPI
 
-Nest 会比大多数 Node.js 框架更接近 FastAPI：路由使用装饰器声明，请求体根据模式进行验证，依赖项被注入，API 从头到尾都是异步的，并且 OpenAPI 文档是从代码生成的。变化在于语言 TypeScript 以及代码的结构。FastAPI 是一组将依赖项作为参数声明的函数；Nest 是一组分组到 **模块** 中的 **类**，它们在构造函数中接收依赖项。登录、权限、配置、后台任务等都来自第一方包。
+Nest 会比大多数 Node.js 框架更接近 FastAPI：路由使用装饰器声明，请求体根据模式进行验证，依赖项被注入，API 从头到尾都是异步的，并且 OpenAPI 文档是从代码生成的。变化在于语言 TypeScript 和代码的结构。FastAPI 是一组将依赖项作为参数声明的函数；Nest 是一组分组到模块中的类，它们在构造函数中接收依赖项。登录、权限、配置、后台任务等都来自第一方包。
 
 本页面将 FastAPI 概念映射到其 Nest 等效项，并提供简短的代码并列展示。它以 [what's different](/migrating/fastapi#whats-different) 结束，这比语法更重要。
 
@@ -14,29 +14,29 @@ Nest 会比大多数 Node.js 框架更接近 FastAPI：路由使用装饰器声�
 | FastAPI | Nest | 阅读更多 |
 | --- | --- | --- |
 | `uvicorn main:app --reload` | `npm run start:dev` | [First steps](/first-steps) |
-| `APIRouter` 和 `include_router()` | 分组到 **模块** 中的 **控制器** | [Controllers](/overview/controllers), [Modules](/modules) |
+| `APIRouter` 和 `include_router()` | 分组到模块的控制器 | [Controllers](/overview/controllers), [Modules](/modules) |
 | 路径操作：`@router.get()`, `@router.post()` | 路由装饰器：`@Get()`, `@Post()` | [Controllers](/overview/controllers) |
 | Pydantic 请求模型 | 在 `@Body()` 上的模式，使用 Zod 或其他标准模式库 | [Validation](/techniques/validation) |
 | `response_model` | `StandardSchemaSerializerInterceptor` | [Serialization](/application/serialization) |
-| `Depends()` | 注入到构造函数中的 **提供者** | [Providers](/overview/providers) |
-| 读取 **请求** 的依赖项 | **守卫**、**管道** 和参数装饰器 | [Guards](/overview/guards), [Custom decorators](/custom-decorators) |
-| 带有 `yield` 的依赖项 | 生命周期钩子，或请求作用域的 **提供者** | [Lifecycle events](/fundamentals/lifecycle-events) |
-| `app.dependency_overrides` | 在测试 **模块** 中的 `overrideProvider()` | [Testing](/fundamentals/unit-testing) |
-| `HTTPException`, `@app.exception_handler()` | `HttpException`，**异常过滤器** | [Exception filters](/overview/exception-filters) |
-| **中间件**，`CORSMiddleware` | **中间件**，`app.enableCors()` | [Middleware](/overview/middlewares), [CORS](/security/cors) |
+| `Depends()` | 注入到构造函数中的提供者 | [Providers](/overview/providers) |
+| 读取请求的依赖项 | 守卫、管道和参数装饰器 | [Guards](/overview/guards), [Custom decorators](/custom-decorators) |
+| 带有 `yield` 的依赖项 | 生命周期钩子或请求作用域提供者 | [Lifecycle events](/fundamentals/lifecycle-events) |
+| `app.dependency_overrides` | 测试模块中的 `overrideProvider()` | [Testing](/fundamentals/testing) |
+| `HTTPException`, `@app.exception_handler()` | `HttpException`, 异常过滤器 | [Exception filters](/overview/exception-filters) |
+| 中间件, `CORSMiddleware` | 中间件, `app.enableCors()` | [Middleware](/overview/middlewares), [CORS](/security/cors) |
 | `OAuth2PasswordBearer`, `Security()` 带有作用域 | `@nestjs/authentication` 和 `@nestjs/authorization` | [Authentication](/security/authentication), [Authorization](/security/authorization) |
 | pydantic-settings `BaseSettings` | `@nestjs/config` | [Configuration](/application/configuration) |
-| SQLAlchemy 或 SQLModel，以及 Alembic | Drizzle 或 TypeORM，及其 **迁移** 工具 | [Drizzle](https://docs.nestjs.com/data/drizzle), [TypeORM](/recipes/sql-typeorm) |
+| SQLAlchemy 或 SQLModel，以及 Alembic | Drizzle 或 TypeORM 及其迁移工具 | [Drizzle](https://docs.nestjs.com/data/drizzle), [TypeORM](/recipes/sql-typeorm) |
 | `BackgroundTasks`, Celery, ARQ | `@nestjs/bullmq` | [Queues](/techniques/queues) |
 | `lifespan` | `onModuleInit()`, `onApplicationShutdown()` | [Lifecycle events](/fundamentals/lifecycle-events) |
-| `StreamingResponse`，服务端推送事件 | 异步生成器，`@Sse()` | [Streaming responses](/http/streaming-responses), [Server-Sent Events](/http/server-sent-events) |
-| `@app.websocket()` | **网关** | [Gateways](/websockets/gateways) |
+| `StreamingResponse`, 服务端推送事件 | 异步生成器, `@Sse()` | [Streaming responses](/http/streaming-responses), [Server-Sent Events](/http/server-sent-events) |
+| `@app.websocket()` | 网关 | [Gateways](/websockets/gateways) |
 | `/docs` 和 `/openapi.json` | `@nestjs/swagger` | [OpenAPI](/openapi/introduction) |
-| `TestClient` | `@nestjs/testing` 和 Supertest | [Testing](/fundamentals/unit-testing) |
+| `TestClient` | `@nestjs/testing` 和 Supertest | [Testing](/fundamentals/testing) |
 
 #### 启动项目
 
-FastAPI 项目通常从一个 `main.py` 开始。Nest CLI 会生成一个包含根 **模块**、一个 **控制器**、一个 **服务** 和测试的项目：
+FastAPI 项目通常从一个 `main.py` 开始。Nest CLI 会生成一个包含根模块、控制器、服务和测试的项目：
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -46,7 +46,7 @@ $ npm run start:dev
 
 ```
 
-`npm run start:dev` 在文件更改时重启应用程序，类似于 `uvicorn --reload`。`nest generate resource orders` 添加了一个包含 **控制器**、**服务**、**DTO** 和测试文件的 **模块**。参见 [CLI usages](/cli/usages)。
+`npm run start:dev` 在文件更改时重启应用程序，例如 `uvicorn --reload`。`nest generate resource orders` 添加了一个包含控制器、服务、DTO 和测试文件的模块。参见 [CLI usages](/cli/usages)。
 
 入口点是 `main.ts`，它将应用程序、`app = FastAPI()` 的工作和 `uvicorn` 命令结合起来：
 
@@ -64,7 +64,7 @@ await bootstrap();
 
 #### 路由变为控制器和模块
 
-FastAPI 路由在一个前缀下分组路径操作，应用程序包含它：
+FastAPI 路由在一个前缀下分组路径操作，并且应用程序包含它：
 
 ```python
 # orders/router.py
@@ -94,7 +94,7 @@ app.include_router(orders.router)
 
 ```
 
-在 Nest 中，路由是一个 **控制器** 类。前缀应用在 `@Controller()` 上，每个方法是一个路径操作，而每个操作所需的依赖项一次性注入到构造函数中：
+在 Nest 中，路由是一个 **控制器** 类。前缀放在 `@Controller()` 上，每个方法都是一个路径操作，而每个操作所需的依赖项被一次性注入到构造函数中：
 
 ```typescript title="orders/orders.controller.ts"
 import {
@@ -130,7 +130,7 @@ export class OrdersController {
 
 ```
 
-**控制器** 列在 **模块** 中，以及它使用的 **提供者**。根 **模块** 导入功能 **模块**，因为 `include_router()` 添加了路由：
+控制器列在一个 **模块** 中，以及它使用的提供者。根模块导入功能模块，因为 `include_router()` 添加了路由：
 
 ```typescript title="orders/orders.module.ts"
 import { Module } from '@nestjs/common';
@@ -147,11 +147,11 @@ export class OrdersModule {}
 
 区别在于：
 
-- 路由参数使用 `:id` 编写，FastAPI 在花括号中放置名称。参数的类型注解不会转换它：路由和查询参数作为字符串到达，而像 `ParseUUIDPipe` 或 `ParseIntPipe` 这样的 **管道** 会转换和检查其中一个。
-- `POST` 处理程序默认响应 `201 Created`，而其他所有方法响应 `200 OK`。`@HttpCode()` 改变了这一点，就像 `status_code` 一样。
-- `raise HTTPException(404)` 变为 `throw new NotFoundException()`，通常在 **服务** 中。参见 [Exceptions](/migrating/fastapi#exceptions)。
-- `@CurrentUser()` 来自 `@nestjs/authentication`，后者默认也阻止了对匿名请求的所有路由访问。参见 [Security](/migrating/fastapi#security)。
-- 要像 `include_router(prefix=...)` 那样为 **模块** 的每个路由添加前缀，请使用 [`RouterModule`](/recipes/router-module)，或对整个应用程序使用 `app.setGlobalPrefix('api')`。
+- 路由参数使用 `:id` 编写，FastAPI 在花括号中放置名称。参数的类型注解不会转换它：路由和查询参数作为字符串到达，然后使用像 `ParseUUIDPipe` 或 `ParseIntPipe` 这样的管道进行转换和检查。
+- 默认情况下，一个 `POST` 处理程序回答 `201 Created`，而其他所有方法回答 `200 OK`。`@HttpCode()` 改变了这一点，就像 `status_code` 一样。
+- `raise HTTPException(404)` 变为 `throw new NotFoundException()`，通常在服务中。参见 [Exceptions](/migrating/fastapi#exceptions)。
+- `@CurrentUser()` 来自 `@nestjs/authentication`，后者默认也会关闭所有路由对匿名请求的访问。参见 [Security](/migrating/fastapi#security)。
+- 要像 `include_router(prefix=...)` 那样为模块的每个路由添加前缀，请使用 [`RouterModule`](/recipes/router-module)，或者对整个应用程序使用 `app.setGlobalPrefix('api')`。
 
 #### Pydantic 模型变为模式
 
@@ -169,7 +169,7 @@ class CreateOrder(BaseModel):
 
 ```
 
-Nest 中最接近的匹配是 Zod 等 [Standard Schema](https://standardschema.dev/) 库。模式在运行时验证，TypeScript 类型是从模式推断出来的，因为 Pydantic 模型同时是两者：
+Nest 中最接近的匹配是像 Zod 这样的 [Standard Schema](https://standardschema.dev/) 库。模式在运行时验证，TypeScript 类型是从其中推断出来的，因为 Pydantic 模型同时具备这两个特性：
 
 ```typescript title="orders/create-order.schema.ts"
 import { z } from 'zod';
@@ -190,16 +190,16 @@ export type CreateOrder = z.infer<typeof createOrderSchema>;
 
 ```
 
-上面的 **控制器** 使用 `@Body()` 的 `schema` 选项传递模式。为整个应用程序绑定 `StandardSchemaValidationPipe` 一次，则所有带有模式的参数都将被验证：
+上面的控制器使用 `@Body()` 的 `schema` 选项传递模式。为整个应用程序绑定 `StandardSchemaValidationPipe` 一次，则所有带有模式的参数都会被验证：
 
 ```typescript title="main.ts"
 app.useGlobalPipes(new StandardSchemaValidationPipe());
 
 ```
 
-无效的请求体会得到一个 `400 Bad Request`，列出所有失败的规则，而 FastAPI 响应 `422`。Valibot 和 ArkType 的工作方式相同。如果偏好使用类，则使用带有 [class-validator](https://github.com/typestack/class-validator) 装饰器和 `ValidationPipe` 的 **DTO** 是替代方案。参见 [Validation](/techniques/validation)。
+无效的请求体会得到一个 `400 Bad Request`，其中列出了所有失败的规则，而 FastAPI 回答 `422`。Valibot 和 ArkType 的工作方式相同。如果更喜欢类，则使用带有 [class-validator](https://github.com/typestack/class-validator) 装饰器和 `ValidationPipe` 的 DTO 作为替代。参见 [Validation](/techniques/validation)。
 
-> 警告 **警告** 这是 FastAPI 开发者的最大变化。FastAPI 因为类型注解而进行验证。在 TypeScript 中，类型注解仅存在于编译时：`@Body() body: CreateOrder` 没有模式会接收客户端发送的任何 JSON，未经检查。验证仅在您传递模式（或使用带有 `ValidationPipe` 的 **DTO** 类）时发生。
+> 警告 **警告** 这是 FastAPI 开发者的最大变化。FastAPI 因为类型注解而进行验证。在 TypeScript 中，类型注解只存在于编译时：`@Body() body: CreateOrder` 没有模式会接收客户端发送的任何 JSON，未经检查。验证仅在您传递模式（或使用带有 `ValidationPipe` 的 DTO 类）时发生。
 
 ##### 响应模型
 
@@ -227,11 +227,11 @@ export class OrdersController {
 
 ```
 
-当处理程序返回一个数组时，模式应用于每个元素。如果没有 **拦截器**，处理程序的返回值会原样作为 JSON 发送。参见 [Schema-based serialization](/application/serialization#schema-based-serialization)。
+当处理程序返回一个数组时，模式应用于每个元素。如果没有拦截器，处理程序的返回值会原样作为 JSON 发送。参见 [Schema-based serialization](/application/serialization#schema-based-serialization)。
 
 #### Depends 变为依赖注入
 
-`Depends()` 是 FastAPI 的依赖注入。一个函数声明它需要的参数，FastAPI 在每次请求时调用依赖函数。在 Nest 中，依赖是**提供者**：标记了`@Injectable()`的类，在应用程序启动时创建一次，并传递给请求它们的构造函数。
+`Depends()` 是 FastAPI 的依赖注入。一个函数声明它需要的参数，FastAPI 在每次请求时调用依赖函数。在 Nest 中，依赖是**提供者**：标记了 `@Injectable()` 的类，在应用程序启动时创建一次，并传递给请求它们的构造函数。
 
 ```python
 # orders/service.py
@@ -248,7 +248,7 @@ def get_orders_service(
 
 ```
 
-在 Nest 中，类在其构造函数中声明其依赖项，无需其他任何东西：
+在 Nest 中，类在其构造函数中声明其依赖项，无需其他任何东西。没有工厂函数，没有在每个路由中的 `Depends()`：
 
 ```typescript title="orders/orders.service.ts"
 import { Injectable } from '@nestjs/common';
@@ -265,25 +265,25 @@ export class OrdersService {
 
 ```
 
-Nest 读取构造函数的参数类型，并为每个类型找到一个提供者。提供者在其自己的**模块**中可见，在其他**模块**中，当其**模块**在`exports`中列出它，并且另一个**模块**将其添加到其`imports`中时可见。参见 [Providers](/overview/providers) 和 [Modules](/modules)。
+Nest 读取构造函数的参数类型，并为每个类型找到一个提供者。提供者在其自己的模块中可见，在其他模块中，当其模块在 `exports` 中列出它，并且另一个模块将其模块添加到其 `imports` 中时可见。参见 [Providers](/overview/providers) 和 [Modules](/modules)。
 
-由于提供者只创建一次，它们是 FastAPI 保存在模块级全局变量或`app.state`中的地方：数据库连接池、HTTP 客户端、模型客户端。依赖于**请求**的逻辑放在其他地方：
+由于提供者只创建一次，它们是存放 FastAPI 模块级全局变量或 `app.state` 的地方：数据库连接池、HTTP 客户端、模型客户端。依赖于请求的则放在其他地方：
 
 | 一个 FastAPI 依赖项... | 在 Nest 中 |
 | --- | --- |
-| 构建一个**服务**或客户端 | 一个提供者，注入到构造函数中 |
-| 从令牌或 **Cookie** 读取当前用户 | `@nestjs/authentication`，使用`@CurrentUser()` |
-| 拒绝**请求**，例如权限检查 | 一个[guard](/overview/guards)，或带有`@Can()`的策略 |
-| 解析或检查一个参数 | 一个[pipe](/pipes) |
-| 从 **请求** 中提取一个值 | 一个[custom parameter decorator](/custom-decorators) |
-| 每次**请求**打开和关闭某物，使用`yield` | 一个[interceptor](/overview/interceptors)，或一个[request-scoped provider](/fundamentals/provider-scopes) |
-| 为应用程序的生命周期打开和关闭某物 | 一个带有`onModuleInit()`和`onApplicationShutdown()`的提供者 |
+| 构建一个服务或客户端 | 一个提供者，注入到构造函数中 |
+| 从令牌或 Cookie 读取当前用户 | `@nestjs/authentication`，带有 `@CurrentUser()` |
+| 拒绝请求，例如权限检查 | 一个 [guard](/overview/guards)，或带有 `@Can()` 的策略 |
+| 解析或检查一个参数 | 一个 [pipe](/pipes) |
+| 从请求中提取一个值 | 一个 [custom parameter decorator](/custom-decorators) |
+| 每次请求打开和关闭某物，带有 `yield` | 一个 [interceptor](/overview/interceptors)，或一个 [request-scoped provider](/fundamentals/provider-scopes) |
+| 应用程序生命周期内打开和关闭某物 | 一个带有 `onModuleInit()` 和 `onApplicationShutdown()` 的提供者 |
 
-经典的`get_db()`配合`yield`通常不需要对应物。一个数据库**模块**，例如`DrizzleModule`，持有应用程序生命周期的连接池，每次**查询**都从其中获取连接并返回。存在**请求作用域**的提供者，但 Nest 会创建它，并且所有注入它的组件也是每次**请求**创建的，因此仅在需要时保留它。参见 [Injection scopes](/fundamentals/provider-scopes)。
+经典的 `get_db()` 带有 `yield` 通常不需要对应物。一个数据库模块，例如 `DrizzleModule`，持有应用程序生命周期的连接池，每次查询都从其中获取连接并返回。存在请求作用域的提供者，但 Nest 会创建它，并且所有注入它的内容也是为每次请求创建的，所以仅在需要时保留它。参见 [Injection scopes](/fundamentals/provider-scopes)。
 
 #### 异常
 
-`HTTPException` 变为`HttpException` 及其子类，例如`NotFoundException`、`ConflictException` 和 `ForbiddenException`。在**控制器**或**服务**的深处抛出其中任何一个，Nest 都会将其转换为带有状态的 JSON **响应**。任何其他异常都成为一个`500`。
+`HTTPException` 变为 `HttpException` 及其子类，例如 `NotFoundException`、`ConflictException` 和 `ForbiddenException`。在控制器或服务深处抛出任何一个，Nest 都会将其转换为带有状态码的 JSON 响应。任何其他异常都成为一个 `500`。
 
 `@app.exception_handler()` 变为一个**异常过滤器**。`@Catch()` 指定它处理的异常类：
 
@@ -305,13 +305,13 @@ export class OrderNotFoundFilter implements ExceptionFilter {
 
 ```
 
-使用`app.useGlobalFilters()` 注册它，或者在它注入其他提供者时作为一个`APP_FILTER`提供者。参见 [Exception filters](/overview/exception-filters)。
+使用 `app.useGlobalFilters()` 注册它，或者在它注入其他提供者时作为一个 `APP_FILTER` 提供者。参见 [Exception filters](/overview/exception-filters)。
 
 #### 中间件和 CORS
 
-`@app.middleware("http")` 变为 Nest **中间件**，它在路由之前接收**请求**和**响应**。在处理程序周围，Nest 有更具体的执行位置，按此顺序运行：[guards](/overview/guards) 决定是否运行处理程序，[interceptors](/overview/interceptors) 包装它并查看其结果，以及[pipes](/pipes) 检查每个参数。参见 [Request lifecycle](/faq/request-lifecycle)。
+`@app.middleware("http")` 变为 Nest 中间件，它在路由之前接收请求和响应。在处理程序周围，Nest 有更具体的执行位置，按此顺序运行：[guards](/overview/guards) 决定是否运行处理程序，[interceptors](/overview/interceptors) 包装它并查看其结果，以及 [pipes](/pipes) 检查每个参数。参见 [Request lifecycle](/faq/request-lifecycle)。
 
-`CORSMiddleware` 变为`main.ts` 中的一个调用：
+`CORSMiddleware` 变为 `main.ts` 中的一个调用：
 
 ```typescript title="main.ts"
 app.enableCors({ origin: ['https://shop.example.com'], credentials: true });
@@ -322,17 +322,17 @@ app.enableCors({ origin: ['https://shop.example.com'], credentials: true });
 
 #### 安全性
 
-FastAPI 为您提供了构建块：`OAuth2PasswordBearer` 读取一个 bearer token，您编写的`get_current_user`依赖项负责解码它并加载用户。密码哈希、令牌颁发和**会话**存储留给您选择的库。`@nestjs/authentication` 提供了这些部分：
+FastAPI 为您提供构建块：`OAuth2PasswordBearer` 读取一个 bearer token，您编写的 `get_current_user` 依赖项负责解码它并加载用户。密码哈希、令牌颁发和会话存储留给您选择的库。`@nestjs/authentication` 提供了这些部分：
 
-- **从模块注册之始，每个路由都是受保护的**。`@Public()` 打开一个。FastAPI 的方式相反：路由在依赖于`get_current_user`之前是公开的。
-- **`@CurrentUser()`** 注入用户，就像`Depends(get_current_user)` 所做的那样。
-- **凭证提供者**读取 bearer token、**Cookie** **会话**或 API 密钥，并通过您的代码加载用户。用户是您自己的表：该包按 id 请求用户。
-- **`TokenService`** 颁发短期访问令牌和轮换刷新令牌，而 **`PasswordHasher`** 使用 scrypt 哈希密码：这是 FastAPI 应用交给 PyJWT 和 passlib 等库的任务。
-- 它还包含服务器端**会话**、电子邮件验证、密码重置链接、TOTP 双因素**认证**、魔术链接、OpenID Connect 和 API 密钥。
+- **从模块注册的那一刻起，每个路由都受保护**。`@Public()` 打开一个。FastAPI 是相反的：路由在依赖 `get_current_user` 之前是公开的。
+- **`@CurrentUser()`** 注入用户，就像 `Depends(get_current_user)` 所做的那样。
+- **凭证提供者** 读取 bearer token、会话 Cookie 或 API 密钥，并通过您的代码加载用户。用户是您自己的表：该包按 id 请求用户。
+- **`TokenService`** 颁发短期访问令牌和轮换刷新令牌，**`PasswordHasher`** 使用 scrypt 哈希密码：FastAPI 应用交给 PyJWT 和 passlib 等库的任务。
+- 它还包含服务器端会话、电子邮件验证、密码重置链接、TOTP 双因素认证、魔术链接、OpenID Connect 和 API 密钥。
 
 参见 [Authentication](/security/authentication)。
 
-`Security()` 上的 OAuth2 范围检查令牌允许什么。`@nestjs/authorization` 检查用户可以使用**策略**做什么：这些类的方法根据用户（通常是记录）来决定：
+`Security()` 上的 OAuth2 范围检查令牌允许什么。`@nestjs/authorization` 检查用户可以使用**策略**做什么：其方法根据用户和通常的记录来决定：
 
 ```typescript title="orders/order.policy.ts"
 import { Policy } from '@nestjs/authorization';
@@ -355,11 +355,11 @@ export class OrderPolicy {
 
 ```
 
-仅需要用户检查放在路由上，使用`@Can(OrderPolicy, 'refund')`。需要记录的检查在**服务**中，在加载记录后，使用`AuthorizationService.authorize(OrderPolicy, 'view', user, order)`，当策略拒绝时抛出异常。**授权****守卫**拒绝声明了无检查的路由。参见 [Authorization](/security/authorization)。
+只需要用户的检查放在路由上，使用 `@Can(OrderPolicy, 'refund')`。需要记录的检查在服务中，在加载记录后，使用 `AuthorizationService.authorize(OrderPolicy, 'view', user, order)`，当策略拒绝时抛出异常。授权守卫拒绝声明了无检查的路由。参见 [Authorization](/security/authorization)。
 
 #### 设置变为配置
 
-一个 pydantic-settings 类读取**环境变量**并验证它：
+一个 pydantic-settings 类读取环境并验证它：
 
 ```python
 # settings.py
@@ -371,7 +371,7 @@ class Settings(BaseSettings):
 
 ```
 
-`@nestjs/config` 使用**模式**执行相同操作，并在启动时停止应用程序，如果变量缺失或无效：
+`@nestjs/config` 使用模式执行相同操作，并在变量缺失或无效时在启动时停止应用程序：
 
 ```typescript title="app.module.ts"
 import { ConfigModule } from '@nestjs/config';
@@ -393,13 +393,13 @@ export class AppModule {}
 
 ```
 
-FastAPI 代码调用`Depends(get_settings)` 的地方，Nest 提供者注入`ConfigService` 并调用`get()`，或对于必需的值调用`getOrThrow()`。参见 [Configuration](/application/configuration)。
+FastAPI 代码调用 `Depends(get_settings)` 的地方，Nest 提供者注入 `ConfigService` 并调用 `get()`，或对于必需的值调用 `getOrThrow()`。参见 [Configuration](/application/configuration)。
 
 #### 数据库和迁移
 
-Nest 没有自己的 ORM。[Drizzle](https://docs.nestjs.com/data/drizzle)，其**模式**是 TypeScript 且**查询**看起来像 SQL，与 SQLAlchemy Core 及其表达式语言最接近。[TypeORM](/recipes/sql-typeorm)，带有装饰的**实体**类，更接近 SQLModel。Alembic 的`revision --autogenerate` 变为`npx drizzle-kit generate`，它根据**模式**的变更写入 SQL **迁移**，而`upgrade head` 变为`npx drizzle-kit migrate`。
+Nest 没有自己的 ORM。[Drizzle](https://docs.nestjs.com/data/drizzle)，其模式是 TypeScript 且查询看起来像 SQL，与 SQLAlchemy Core 及其表达式语言最接近。[TypeORM](/recipes/sql-typeorm)，带有装饰的实体类，更接近 SQLModel。Alembic 的 `revision --autogenerate` 变为 `npx drizzle-kit generate`，它根据模式的变更写入 SQL 迁移，而 `upgrade head` 变为 `npx drizzle-kit migrate`。
 
-数据库只注册一次，并在需要的地方注入：
+数据库被注册一次，并在需要的地方注入：
 
 ```typescript title="orders/orders.repository.ts"
 import { Injectable } from '@nestjs/common';
@@ -423,11 +423,11 @@ export class OrdersRepository {
 
 ```
 
-Node.js 中的每个数据库驱动都是异步的，因此没有像 SQLAlchemy 那样的同步和异步选择。事务是一个回调，`this.db.transaction(async (tx) => ...)`，在解析时提交，在抛出时回滚。参见 [Drizzle transactions](https://docs.nestjs.com/data/drizzle#drizzle-transactions)。
+大多数 Node.js 数据库驱动都是异步的，因此很少有像 SQLAlchemy 那样需要选择同步和异步变体的选项。SQLite 的`node:sqlite`和`better-sqlite3`是例外：它们的查询会阻塞事件循环。事务是一个回调`this.db.transaction(async (tx) => ...)`，在解析时提交，在抛出时回滚。参见[Drizzle transactions](https://docs.nestjs.com/data/drizzle#drizzle-transactions)。
 
 #### 后台工作和生命周期
 
-`BackgroundTasks` 在响应发送后在同一进程中运行一个函数。在 Node.js 中，你可以通过不等待 promise 来实现相同的功能，但如果进程停止，工作就会丢失，并且错误无处可去。请将其发送到队列中。`@nestjs/bullmq` 在 Redis 上运行任务，带有重试机制，同时也充当 Celery 或 ARQ 的角色：
+`BackgroundTasks` 在响应发送后在同一进程中运行一个函数。在 Node.js 中，你可以通过不等待 promise 来实现相同的功能，但如果进程停止，工作就会丢失，而且错误无处可去。请将其发送到队列中。`@nestjs/bullmq` 在 Redis 上运行任务，带有重试机制，同时充当 Celery 或 ARQ 的角色：
 
 ```typescript title="invoices/invoice.processor.ts"
 import { Processor, WorkerHost } from '@nestjs/bullmq';
@@ -442,7 +442,7 @@ export class InvoiceProcessor extends WorkerHost {
 
 ```
 
-一个 **服务** 向它注入的队列添加一个 **任务**，FastAPI 代码调用 `background_tasks.add_task()`：
+一个服务向其注入的队列添加一个任务，FastAPI 代码调用`background_tasks.add_task()`：
 
 ```typescript title="orders/orders.service.ts"
 // constructor(@InjectQueue('invoices') private readonly invoices: Queue) {}
@@ -450,13 +450,13 @@ await this.invoices.add('generate', { orderId: order.id });
 
 ```
 
-参见 [Queues](/techniques/queues)。定时 **任务** 使用来自 `@nestjs/schedule` 的 `@Cron()`。参见 [Task scheduling](/techniques/task-scheduling)。
+参见[Queues](/techniques/queues)。定时任务使用来自`@nestjs/schedule`的`@Cron()`。参见[Task scheduling](/techniques/task-scheduling)。
 
-`lifespan` **生命周期钩子** 成为任何 **提供者** 上的生命周期钩子：`onModuleInit()` 在启动时运行，在应用程序监听之前；`onApplicationShutdown()` 在关闭时运行，当在 `main.ts` 中调用 `app.enableShutdownHooks()` 时。参见 [Lifecycle events](/fundamentals/lifecycle-events)。
+`lifespan` 上下文管理器在任何提供者上都成为生命周期钩子：`onModuleInit()` 在启动时运行，在应用程序监听之前；`onApplicationShutdown()` 在关闭时运行，当在`main.ts`中调用`app.enableShutdownHooks()` 时。参见[Lifecycle events](/fundamentals/lifecycle-events)。
 
 #### 流式传输和服务端推送事件
 
-`StreamingResponse` 配合异步生成器成为一个异步生成器的处理程序。它产生的每个值都会在客户端可以接收时立即发送：
+`StreamingResponse` 带有异步生成器成为一个异步生成器的处理器。它产生的每个值都会在客户端可以接收时立即发送：
 
 ```typescript title="chat/chat.controller.ts"
 @Get('story')
@@ -468,19 +468,19 @@ async *story() {
 
 ```
 
-一个处理程序也可以返回一个 `ReadableStream`，或一个 Web `Response`，例如 AI SDK 的 `toTextStreamResponse()` 返回的。对于服务端推送事件，`@Sse()` 将一个 `Observable` 的每个值作为一个事件发送。参见 [Streaming responses](/http/streaming-responses) 和 [Server-Sent Events](/http/server-sent-events)。
+一个处理器也可以返回一个`ReadableStream`，或一个 Web `Response`，例如 AI SDK 的`toTextStreamResponse()` 返回的那个。对于服务端推送事件，`@Sse()` 将一个`Observable` 的每个值作为一个事件发送。参见[Streaming responses](/http/streaming-responses) 和 [Server-Sent Events](/http/server-sent-events)。
 
 #### WebSockets
 
-`@app.websocket()` 成为一个 **网关**：一个其方法处理消息的类，使用 Socket.IO 或 `ws` 库。**网关** 是 **提供者**，因此它们注入 **服务**，**守卫**、**管道** 和 **拦截器** 在它们上工作，就像在路由上一样。参见 [Gateways](/websockets/gateways)。
+`@app.websocket()` 成为一个**网关**：一个其方法处理消息的类，使用 Socket.IO 或`ws` 库。网关是提供者，因此它们注入服务，守卫、管道和拦截器像在路由上一样在它们上工作。参见[Gateways](/websockets/gateways)。
 
 #### AI 后端
 
-许多 FastAPI 应用程序提供语言模型。在 Nest 中，`@nestjs/ai` 按名称注册模型并注入 `AiService`，带有重试、超时、回退模型，并且答案由 **模式** 验证，基于 AI SDK，因此 Claude、GPT、Gemini 和其他 **提供者** 都可以工作。标记为 `@AgentFunction()` 的 **提供者** 方法成为模型调用的工具，通过与路由相同的 **守卫** 和 **管道**。`@nestjs/mcp` 提供与 MCP 服务器相同的 **方法**。参见 [AI](/ai/overview)、[MCP](/mcp/overview) 和 [AI chat backend tutorial](/tutorials/ai-chat-backend)。
+许多 FastAPI 应用程序提供语言模型。在 Nest 中，`@nestjs/ai` 按名称注册模型并注入`AiService`，带有重试、超时、回退模型，并且答案由模式进行验证，在 AI SDK 之上运行，因此 Claude、GPT、Gemini 等提供者可以工作。标记为`@AgentFunction()` 的提供者方法成为模型调用的工具，通过与路由相同的守卫和管道。`@nestjs/mcp` 提供与 MCP 服务器相同的服务。参见[AI](/ai/overview)、[MCP](/mcp/overview) 和[AI chat backend tutorial](/tutorials/ai-chat-backend)。
 
 #### OpenAPI
 
-FastAPI 无需设置即可提供 `/docs` 和 `/openapi.json`。在 Nest 中，文档来自 `@nestjs/swagger`，您在 `main.ts` 中设置它：
+FastAPI 无需设置即可提供`/docs` 和 `/openapi.json`。在 Nest 中，文档来自`@nestjs/swagger`，您在`main.ts` 中设置它：
 
 ```typescript title="main.ts"
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -492,11 +492,11 @@ SwaggerModule.setup('docs', app, () =>
 
 ```
 
-Swagger UI 位于 `/docs`。传递给 `@Body()`、`@Query()` 和 `@Param()` 的 Zod **模式** 成为文档的 **请求** 体和参数，并且 [CLI plugin](/openapi/cli-plugin) 从 TypeScript 源代码读取 **DTO** 类和返回类型，因此大多数路由不需要额外的 **装饰器**。使用 `@ApiResponse()` 及其简写来记录 **响应**，在插件无法推断时使用。参见 [OpenAPI](/openapi/introduction)。
+Swagger UI 位于`/docs`。传递给`@Body()`、`@Query()` 和 `@Param()` 的 Zod 模式成为文档的请求体和参数，而[CLI plugin](/openapi/cli-plugin) 从 TypeScript 源代码读取 DTO 类和返回类型，因此大多数路由无需额外的装饰器。响应使用`@ApiResponse()` 及其简写进行文档记录，在插件无法推断它们时使用。参见[OpenAPI](/openapi/introduction)。
 
 #### 测试
 
-`TestClient` 配合 `app.dependency_overrides` 成为一个包含 `overrideProvider()` 的测试 **模块**，请求使用 [Supertest](https://github.com/ladjs/supertest)：
+`TestClient` 配合 `app.dependency_overrides` 成为一个带有`overrideProvider()` 的测试模块，请求使用[Supertest](https://github.com/ladjs/supertest)：
 
 ```typescript title="test/orders.e2e-spec.ts"
 import { Test } from '@nestjs/testing';
@@ -531,22 +531,22 @@ describe('Orders', () => {
 
 ```
 
-`overrideProvider()` 在所有注入它的地方替换一个 **提供者**，就像 `dependency_overrides` 中的条目替换一个依赖项一样。新项目使用 [Vitest](https://vitest.dev/) 作为测试运行器，替代 pytest。参见 [Testing](/fundamentals/unit-testing)。
+`overrideProvider()` 替换了所有注入它的提供者，就像`dependency_overrides` 中的条目替换了依赖项一样。新项目使用[Vitest](https://vitest.dev/) 作为测试运行器，替代 pytest。参见[Testing](/fundamentals/testing)。
 
 #### 有何不同
 
 上述映射适用于结构。以下是改变您编写代码的方式的差异。
 
-**类型不进行验证。** FastAPI 和 Pydantic 在运行时读取类型注解，因此参数的类型即是其验证。TypeScript 的类型在代码编译时被擦除。它们检查您的代码，而不是数据：**请求** 体、**查询** 参数、数据库行或队列消息都是发送时的样子，直到 **模式** 检查它。
+**类型不进行验证。** FastAPI 和 Pydantic 在运行时读取类型注解，因此参数的类型即是其验证。TypeScript 的类型在代码编译时被擦除。它们检查您的代码，而不是数据：请求体、查询参数、数据库行或队列消息都是发送时的样子，直到模式检查它。
 
-**依赖项只解析一次，而不是每次 **请求**。** FastAPI 调用每次 **请求** 的依赖函数。Nest 在应用程序启动时创建其 **提供者**，并将相同的实例传递给每次 **请求**。这样更便宜，这意味着 **提供者** 的字段不应保留每次 **请求** 的状态。每次 **请求** 的值来自处理程序的参数、来自 `@CurrentUser()` 或来自 `AsyncLocalStorage`。参见 [Async local storage](/recipes/async-local-storage)。
+**依赖项只解析一次，而不是每次请求。** FastAPI 会调用每个请求的依赖函数。Nest 在应用程序启动时创建其提供者，并将相同的实例传递给每个请求。这样更便宜，这意味着提供者在其字段中不得保留每次请求的状态。每次请求的值来自处理器的参数、来自`@CurrentUser()` 或来自`AsyncLocalStorage`。参见[Async local storage](/recipes/async-local-storage)。
 
-**类和 **模块**，而不是函数。** FastAPI 应用程序可以保持扁平的函数集合。Nest 期望 **控制器** 和 **提供者** 作为类，分组到 **模块** 中，**模块** 列出其包含和导出的内容。这更早地建立结构，这也是保持大型应用程序可导航性的关键。
+**类和模块，而不是函数。** FastAPI 应用程序可以保持扁平的函数集合。Nest 期望控制器和提供者是类，这些类被分组到模块中，模块列出其包含的内容和导出的内容。这使得前期结构更清晰，这也是保持大型应用程序可导航性的关键。
 
-**同步代码没有线程池。** FastAPI 在线程池中运行一个 `def` 路径操作，因此阻塞代码不会阻塞事件循环。Node.js 没有这样的逃逸方式：您的所有代码都在事件循环上运行，CPU 密集型工作，例如调整图像大小或长时间循环，会阻塞进程中的每个 **请求**。将其移至 [queue](/techniques/queues) 或工作线程。等待 I/O 不会阻塞任何内容，因为每个驱动都是异步的。
+**同步代码没有线程池。** FastAPI 在线程池中运行一个`def` 路径操作，因此阻塞代码不会使事件循环停滞。Node.js 没有这样的逃逸方式：您的所有代码都在事件循环上运行，CPU 密集型工作，例如调整图像大小或长时间循环，都会使进程中的每个请求停滞。将其移至[queue](/techniques/queues) 或工作线程。等待 I/O 不会使任何东西停滞，除非驱动程序是同步的。
 
-**每个核心一个进程。** `uvicorn --workers 4` 启动了四个进程。Node.js 进程也为您的代码使用一个核心，因此请在负载均衡器后运行多个进程或容器。
+**每个核心一个进程。** `uvicorn --workers 4` 启动了四个进程。Node.js 进程也使用一个核心来运行您的代码，因此请在负载均衡器后运行多个进程或容器。
 
-**数字是双精度浮点数。** JavaScript 的 `number` 是 64 位浮点数，没有 `Decimal`。将金钱保留为整数分，或使用十进制库和数据库的 `numeric` 类型，大多数驱动程序将其返回为字符串。
+**数字是双精度浮点数。** JavaScript 的`number` 是一个 64 位浮点数，没有`Decimal`。将金钱保留为整数分，或使用十进制库和数据库的`numeric` 类型（大多数驱动程序将其返回为字符串）。
 
-**ES **模块** 和 npm。** Nest** 12 包是 ES **模块**，生成的 ESM 项目导入本地文件时使用 `.js` 扩展名，即使来自 `.ts` 文件，因为这是编译文件的名称。npm 和 `package.json` 取代了 pip 或 uv 和 `pyproject.toml`，而 `tsc` 或 [SWC](/recipes/swc) 在运行前编译代码。参见 [ESM packages](/migration-guide#esm-packages)。
+**ES 模块和 npm。** Nest 12 包是 ES 模块，生成的 ESM 项目使用`.js` 扩展名导入本地文件，即使是从`.ts` 文件中导入，因为这是编译后文件的名称。npm 和`package.json` 取代了 pip 或 uv 和`pyproject.toml`，而`tsc` 或[SWC](/recipes/swc) 在运行前编译代码。参见[ESM packages](/migration-guide#esm-packages)。
