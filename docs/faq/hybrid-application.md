@@ -1,7 +1,7 @@
 <!-- 此文件从 content/faq/hybrid-application.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T23:14:19.535Z -->
+<!-- 生成时间: 2026-12-10T16:51:33.232Z -->
 <!-- 源文件: content/faq/hybrid-application.md -->
-<!-- 源哈希: bcc2d9c95123f8f7a41fa99a41f40f25 -->
+<!-- 源哈希: c5d2b0e291c03744859e5575530033e0 -->
 
 ### 混合应用程序
 
@@ -20,9 +20,9 @@ await app.listen(3001);
 
 > info **提示** `app.listen(port)` 方法在指定的端口上启动一个 HTTP 服务器。如果您的应用程序不处理 HTTP 请求，请使用 `app.init()` 方法。
 
-> warning **注意** 这些调用的顺序很重要。如果先调用 `await app.startAllMicroservices()`（如上所示），微服务将在应用程序的生命周期钩子（如 `onModuleInit` 和 `onApplicationBootstrap`）完成**之前**开始消费消息。如果您的处理器必须在每个模块完全初始化后才能接收消息，请在 `startAllMicroservices()` 之前调用 `app.listen()`（或 `app.init()`）。
+> warning **注意** 这些调用的顺序很重要。如果先调用 `await app.startAllMicroservices()`（如上所示），微服务会在应用程序的生命周期钩子（如 `onModuleInit` 和 `onApplicationBootstrap`）完成**之前**开始消费消息。如果您的处理器必须等到每个模块完全初始化后才能接收消息，请在 `startAllMicroservices()` 之前调用 `app.listen()`（或 `app.init()`）。
 
-要连接多个微服务实例，对每个微服务调用 `connectMicroservice()` 一次：
+要连接多个微服务实例，请为每个微服务调用 `connectMicroservice()` 一次：
 
 ```typescript
 const app = await NestFactory.create(AppModule);
@@ -47,7 +47,7 @@ await app.listen(3001);
 
 ```
 
-在具有多个微服务的混合应用程序中，可以通过传递一个标识传输的第二个参数，将 `@MessagePattern()` 绑定到单个传输策略（例如 NATS）。对于内置策略，这是 `Transport` 枚举的一个值；对于 [custom transporter](/microservices/custom-transport)，它是其服务器类的 `transportId` 符号。
+在具有多个微服务的混合应用程序中，可以通过传递一个标识传输的第二个参数，将 `@MessagePattern()` 绑定到单个传输策略（例如 NATS）。对于内置策略，这是 `Transport` 枚举的值；对于 [custom transporter](/microservices/custom-transport)，它是其服务器类的 `transportId` 符号。
 
 ```typescript
 @MessagePattern('time.us.*', Transport.NATS)
@@ -70,7 +70,7 @@ getXYZDate(@Payload() data: number[]) {
 
 #### 共享配置
 
-默认情况下，连接的微服务不会继承为主（基于 HTTP）应用程序配置的全局 管道、拦截器、守卫和过滤器。这同时适用于使用 `useGlobal*()` 方法注册的增强器以及使用 `APP_PIPE`、`APP_INTERCEPTOR`、`APP_GUARD` 和 `APP_FILTER` 令牌作为提供者注册的增强器。
+默认情况下，连接的微服务不会继承为主（基于 HTTP）应用程序配置的全局管道、拦截器、守卫和过滤器。这同时适用于使用 `useGlobal*()` 方法注册的增强器以及使用 `APP_PIPE`、`APP_INTERCEPTOR`、`APP_GUARD` 和 `APP_FILTER` 令牌注册的提供者。
 要继承此配置，请在作为 `connectMicroservice()` 第二个参数传递的选项对象中设置 `inheritAppConfig` 属性：
 
 ```typescript
@@ -83,4 +83,25 @@ const microservice = app.connectMicroservice<MicroserviceOptions>(
 
 ```
 
-> info **提示** 当调用 `connectMicroservice()` 时，连接的微服务会注册其消息处理器。当您使用 `inheritAppConfig` 时，请在 `connectMicroservice()` **之前**调用 `app.useGlobalPipes()`、`app.useGlobalGuards()` 和其他 `useGlobal*()` 方法，否则它们注册的增强器不会应用于微服务的处理器。
+> info **提示** 默认情况下，连接的微服务在调用 `connectMicroservice()` 时会注册其消息处理器。当您使用 `inheritAppConfig` 时，请在 `connectMicroservice()` 之前调用 `app.useGlobalPipes()`、`app.useGlobalGuards()` 和其他 `useGlobal*()` 方法，或传递 [`deferInitialization`](#deferring-initialization)。否则它们注册的增强器不会应用于微服务的处理器。
+
+#### 延迟初始化
+
+要将全局增强器或直接在 `INestMicroservice` 实例上注册 [pre-request hooks](/microservices/pre-request-hooks)（该实例由 `connectMicroservice()` 返回），请在第二个参数中传递 `deferInitialization: true`。Nest 随后会在 `connectMicroservice()` 期间跳过监听器注册，并在您调用 `app.startAllMicroservices()`（或 `microservice.listen()`）时运行它：
+
+```typescript
+const microservice = app.connectMicroservice<MicroserviceOptions>(
+  {
+    transport: Transport.TCP,
+  },
+  { deferInitialization: true },
+);
+
+microservice.useGlobalPipes(new ValidationPipe());
+await app.startAllMicroservices();
+
+```
+
+如果没有 `deferInitialization: true`，对返回的微服务调用 `useGlobalPipes()`、`useGlobalGuards()`、`useGlobalInterceptors()`、`useGlobalFilters()` 或 `registerPreRequestHook()` 会记录一个警告，并且增强器或钩子不会应用于微服务的处理器。
+
+如果您的全局增强器是在 `connectMicroservice()` 之后、`startAllMicroservices()` 之前在 `app` 上注册的，则可以将 `deferInitialization: true` 与 `inheritAppConfig: true` 结合使用。
