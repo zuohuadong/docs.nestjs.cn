@@ -1,21 +1,21 @@
 <!-- 此文件从 content/http/file-upload.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:59:23.449Z -->
+<!-- 生成时间: 2026-12-11T18:04:23.233Z -->
 <!-- 源文件: content/http/file-upload.md -->
-<!-- 源哈希: dff787eab9e858b012a1e96ad23292f8 -->
+<!-- 源哈希: 03a0b18dcbf16db84506ee4f3637a613 -->
 
-### 文件上传与流式传输
+### 文件上传和流式传输
 
 本章涵盖双向文件处理：接收客户端上传的文件，以及将文件返回给客户端（[streaming files](#streaming-files)）。
 
 > info **提示** 要实现带有类型和大小检查、S3 存储、配额和过期链接的完整上传服务，请遵循 [Build a file upload service in Node.js](/tutorials/file-uploads)。
 
-要处理文件上传，Nest 为 Express 提供了一个基于 [multer](https://github.com/expressjs/multer) 中间件包的内置模块。Multer 处理在 `multipart/form-data` 格式中发布的数据，该格式主要用于通过 HTTP `POST` 请求上传文件。该模块是完全可配置的，因此您可以根据应用程序的要求调整其行为。
+要处理文件上传，Nest 提供了一个基于 Express 的 [multer](https://github.com/expressjs/multer) 中间件包的内置 模块。Multer 处理以 `multipart/form-data` 格式提交的数据，该格式主要用于通过 HTTP `POST` 请求上传文件。该 模块是完全可配置的，因此您可以根据应用程序的需求调整其行为。
 
 > warning **警告** Multer 无法处理非 `multipart/form-data` 格式的数据。
 
-> info **提示** 如果您的应用程序运行在 `FastifyAdapter` 上，则可以使用来自 `@nestjs/platform-fastify` 包的相同拦截器，该包基于 [@fastify/multipart](https://github.com/fastify/fastify-multipart) 而非 Multer，并且本章中描述的装饰器和管道保持不变。仅导入路径发生变化——请参阅下面的 [Fastify](/techniques/file-upload#fastify) 部分。
+> info **提示** 如果您的应用程序运行在 `FastifyAdapter` 上，则可以使用来自 `@nestjs/platform-fastify` 包的相同拦截器，该包基于 [@fastify/multipart](https://github.com/fastify/fastify-multipart) 而非 Multer，并且本章中描述的装饰器和 管道 保持不变。只有导入路径发生变化——请参阅下面的 [Fastify](/techniques/file-upload#fastify) 部分。
 
-> info **提示** 如果您的应用程序运行在 `NodeAdapter` 上，请从 `@nestjs/platform-node` 导入拦截器和 `MulterModule`，而不是从 `@nestjs/platform-express` 导入。它们是相同的基于 Multer 的拦截器，因此本章中的所有内容保持不变。
+> info **提示** 如果您的应用程序运行在 `NodeAdapter` 上，请从 `@nestjs/platform-node` 导入拦截器和 `MulterModule`，而不是从 `@nestjs/platform-express` 导入。它们是相同的基于 Multer 的拦截器，因此本章中的所有内容都保持不变。
 
 为了类型安全，请安装 Multer 类型定义：
 
@@ -28,7 +28,7 @@ $ npm i -D @types/multer
 
 #### 基本示例
 
-要上传单个文件，请将 `FileInterceptor()` 拦截器绑定到路由处理器，并使用 `@UploadedFile()` 装饰器从请求中提取文件。
+要上传单个文件，请将 `FileInterceptor()` 拦截器绑定到路由处理器，并使用 `@UploadedFile()` 装饰器从 ⟦请求⟧ 中提取文件。
 
 ```typescript
 @Post('upload')
@@ -50,7 +50,7 @@ uploadFile(@UploadedFile() file: Express.Multer.File) {
 
 #### 文件验证
 
-您通常会想验证传入的文件元数据，例如文件大小或 MIME 类型。为此，请创建一个 [pipe](/pipes) 并将其绑定到用 `@UploadedFile()` 装饰的参数上。以下示例实现了一个基本的文件大小验证管道：
+您通常会想验证传入的文件元数据，例如文件大小或 MIME 类型。为此，请创建一个 [pipe](/pipes) 并将其绑定到用 `@UploadedFile()` 装饰的参数上。以下示例实现了一个基本的文件大小验证 管道：
 
 ```typescript
 import { PipeTransform, Injectable, ArgumentMetadata } from '@nestjs/common';
@@ -80,7 +80,7 @@ uploadFileAndValidate(@UploadedFile(
 
 ```
 
-对于常见情况，Nest 提供了一个内置管道 `ParseFilePipe`，它还标准化了添加新文件验证的方式：
+对于常见情况，Nest 提供了一个内置的 管道，`ParseFilePipe`，它还标准化了添加新文件验证的方法：
 
 ```typescript
 @Post('file')
@@ -103,12 +103,12 @@ uploadFileAndPassValidation(
 
 ```
 
-`ParseFilePipe` 需要一个文件验证器数组来执行。验证器接口在下面描述。该管道还接受两个**可选**选项：
+`ParseFilePipe` 需要一个文件验证器数组来执行。验证器接口在下面描述。该 管道 还接受两个**可选**选项：
 
 <table>
   <tr>
     <td><code>errorHttpStatusCode</code></td>
-    <td>当 <b>任何</b>验证器失败时抛出的 HTTP 状态码。默认为 <code>400</code>（BAD REQUEST）</td>
+    <td>在 <b>任何 </b>验证器失败时抛出的 HTTP 状态码。默认为 <code>400</code>（BAD REQUEST）</td>
   </tr>
   <tr>
     <td><code>exceptionFactory</code></td>
@@ -116,7 +116,7 @@ uploadFileAndPassValidation(
   </tr>
 </table>
 
-此管道使用的验证器是内置实现或您自己对抽象 `FileValidator` 类的子类：
+此 管道 使用的验证器要么是内置实现，要么是您自己对抽象 `FileValidator` 类的子类：
 
 ```typescript
 export abstract class FileValidator<TValidationOptions = Record<string, any>> {
@@ -137,11 +137,11 @@ export abstract class FileValidator<TValidationOptions = Record<string, any>> {
 
 ```
 
-> info **提示** `isValid()` 方法可以是异步的。为了类型安全，在使用 Express（默认 HTTP 适配器）时，将 `file` 参数指定为 `Express.Multer.File`。
+> info **提示** `isValid()` 方法可以是异步的。为了类型安全，在使用 Express（默认 HTTP 适配器）时，请将 `file` 参数指定为 `Express.Multer.File`。
 
-一个 `FileValidator` 接收文件对象，并根据传递给其构造函数的选项进行验证。Nest 提供了两个内置实现：
+一个 `FileValidator` 接收文件对象，并根据传递给其构造函数的选项对其进行验证。Nest 提供了两个内置实现：
 
-- `MaxFileSizeValidator` 检查文件大小是否小于提供的字节值。
+- `MaxFileSizeValidator` 检查文件的大小是否小于提供的字节值。
 - `FileTypeValidator` 检查文件的 MIME 类型是否与给定字符串或正则表达式匹配。默认情况下，它从文件内容的 [magic number](https://www.ibm.com/support/pages/what-magic-number) 中确定 MIME 类型。
 
 以下代码片段使用 `ParseFilePipe` 同时使用了这两个验证器：
@@ -158,6 +158,8 @@ export abstract class FileValidator<TValidationOptions = Record<string, any>> {
 file: Express.Multer.File,
 
 ```
+
+> warning **警告** `FileTypeValidator` 只检查文件开头。除非您设置 `overrideMimeType: true`（用检测到的类型替换 `file.mimetype`），否则 `file.mimetype` 和 `file.originalname` 仍然来自客户端。文件也可以同时是有效的图像和有效的 HTML，因此当您提供上传文件时，请自行生成文件名并发送 `X-Content-Type-Options: nosniff`（参见 [File storage](/application/file-storage)）。
 
 > info **提示** 如果验证器列表很长，请在一个单独的文件中定义该数组，并将其作为命名常量导入，例如 `fileValidators`。
 
@@ -184,13 +186,13 @@ file: Express.Multer.File,
 
 #### 文件数组
 
-要上传由单个字段名称标识的文件数组，请使用 `FilesInterceptor()` 装饰器（注意名称中的复数 **Files**）。它接受三个参数：
+要上传由单个字段名称标识的文件数组，请使用 `FilesInterceptor()` 装饰器（注意其名称中的复数 **Files**）。它接受三个参数：
 
 - `fieldName`：如上所述
-- `maxCount`：一个可选的最大文件数量
+- `maxCount`：一个可选的最大可接受文件数
 - `options`：一个可选的 `MulterOptions` 对象，如上所述
 
-在使用 `FilesInterceptor()` 时，使用 `@UploadedFiles()` 装饰器从 `request` 中提取文件。
+在使用 `FilesInterceptor()` 时，请使用 `@UploadedFiles()` 装饰器从 ⟦请求⟧ 中提取文件。
 
 ```typescript
 @Post('upload')
@@ -201,11 +203,11 @@ uploadFile(@UploadedFiles() files: Array<Express.Multer.File>) {
 
 ```
 
-> info **提示** `FilesInterceptor()` 装饰器从 `@nestjs/platform-express` 包导出。`@UploadedFiles()` 装饰器从 `@nestjs/common` 导出。
+> info **提示** `FilesInterceptor()` 装饰器从 `@nestjs/platform-express` 包导出。`@UploadedFiles()` 装饰器从 `@nestjs/common` 包导出。
 
 #### 验证文件数组
 
-要验证上传的文件数组，请将使用 `ParseFilePipeBuilder` 构建的管道传递给 `@UploadedFiles()` 装饰器。注册的验证器将针对数组中的每个文件运行。
+要验证上传的文件数组，请将使用 `ParseFilePipeBuilder` 构建的 管道 传递给 `@UploadedFiles()` 装饰器。注册的验证器将针对数组中的每个文件运行。
 
 ```typescript
 @Post('upload')
@@ -232,7 +234,7 @@ uploadFiles(
 
 要在不同的字段名称下上传多个文件，请使用 `FileFieldsInterceptor()` 装饰器。它接受两个参数：
 
-- `uploadedFields`：一个对象数组，每个对象都有必需的 `name` 属性（字段名称）和一个可选的 `maxCount` 属性
+- `uploadedFields`：一个对象数组，每个对象都有一个必需的 `name` 属性（字段名称）和一个可选的 `maxCount` 属性
 - `options`：一个可选的 `MulterOptions` 对象，如上所述
 
 在使用 `FileFieldsInterceptor()` 时，使用 `@UploadedFiles()` 装饰器从 `request` 中提取文件。
@@ -279,7 +281,7 @@ handleMultiPartData(@Body() body) {
 
 #### 默认选项
 
-您可以将 Multer 选项传递给每个文件拦截器，如上所述。要设置默认选项，请在导入 `MulterModule` 时调用静态 `register()` 方法。它接受所有 [Multer options](https://github.com/expressjs/multer#multeropts)。
+可以像上面所述，将 Multer 选项传递给每个文件拦截器。要设置默认选项，请在导入 `MulterModule` 时调用静态 `register()` 方法。它接受所有 [Multer options](https://github.com/expressjs/multer#multeropts)。
 
 ```typescript
 MulterModule.register({
@@ -290,7 +292,7 @@ MulterModule.register({
 
 > info **提示** `MulterModule` 类从 `@nestjs/platform-express` 包导出。
 
-传递给文件拦截器的选项优先于这些默认值。从 NestJS v12.0.4 开始，两个 `limits` 对象会按键合并，因此仅设置 `limits.fileSize` 的路由会保留 `limits.files` 等默认值。如果其中一个是函数，拦截器的 `limits` 将完全替换默认值。从 NestJS v12.5 开始，路由选项或限制是 `undefined` 或 `null` 的，例如未设置的配置值，则会被忽略，因此保留模块的值。要提升单个路由的模块限制，请将其设置为 `Infinity`。
+传递给文件拦截器的选项优先于这些默认值。从 NestJS v12.0.4 开始，两个 `limits` 对象会按键合并，因此仅设置 `limits.fileSize` 的路由会保留 `limits.files` 等默认值。如果其中一个是函数，拦截器的 `limits` 将完全替换默认值。从 NestJS v12.5 开始，路由选项或限制是 `undefined` 或 `null` 的，例如未设置的配置值，则会被忽略，因此保留模块的值。要解除模块对单个路由的限制，请将其设置为 `Infinity`。
 
 #### 异步配置
 
@@ -307,7 +309,7 @@ MulterModule.registerAsync({
 
 ```
 
-像其他 [factory providers](/fundamentals/dependency-injection#工厂提供者usefactory) 一样，工厂函数可以是 `async`，并且可以通过 `inject` 注入依赖。
+像其他 [factory providers](/fundamentals/dependency-injection#工厂提供者usefactory) 一样，工厂函数可以是 `async` 并且可以通过 `inject` 注入依赖项。
 
 ```typescript
 MulterModule.registerAsync({
@@ -320,7 +322,7 @@ MulterModule.registerAsync({
 
 ```
 
-或者，您可以像下面所示使用类而不是工厂来配置 `MulterModule`：
+或者，如下面所示，您可以使用类而不是工厂来配置 `MulterModule`：
 
 ```typescript
 MulterModule.registerAsync({
@@ -370,7 +372,7 @@ MulterModule.registerAsync({
 
 默认情况下，Multer 使用其内存存储引擎（`memoryStorage()`）：每个上传的文件都会完全读入内存，并在路由处理程序运行之前作为 `Buffer` 暴露在 `file.buffer` 上。这对于小文件（头像或 CSV 导入）很方便，但每个正在传输的上传都会占用与其大小相同的内存，因此大文件或大量并发上传会迅速耗尽进程的内存。
 
-> warning **警告** Multer 默认不限制上传文件的大小。当您将文件保留在内存中时，请始终设置 `limits.fileSize`。
+> warning **警告** Multer 默认不限制上传文件的大小。当您将文件保留在内存中时，始终设置 `limits.fileSize`。
 
 ##### 文件大小限制
 
@@ -389,17 +391,17 @@ uploadFile(@UploadedFile() file: Express.Multer.File) {
 
 ```
 
-> info **提示** 与在整个文件接收后运行的 `MaxFileSizeValidator` 不同，`limits.fileSize` 会在达到限制时使 Multer 停止存储文件并拒绝请求，因此超大文件永远不会完全到达内存或磁盘。有关完整选项列表，请参阅 [Multer limits](https://github.com/expressjs/multer#limits)。
+> info **提示** 与在整个文件接收后运行的 `MaxFileSizeValidator` 不同，`limits.fileSize` 会使 Multer 在达到限制时停止存储文件并拒绝请求，因此超大文件永远不会完全到达内存或磁盘。有关完整选项列表，请参阅 [Multer limits](https://github.com/expressjs/multer#limits)。
 
-从 NestJS v12.5 开始，请求中的部分数量（文本字段和文件总计，`limits.parts`）默认为 1000，与 Fastify 一致，如果请求超过此数量，将以 `400 Too many parts` 拒绝。这也限制了 `limits.fields`、`limits.files` 或 `maxCount` 不超过 1000，除非提高了 `limits.parts`。将其设置为 `Infinity` 以解除限制。
+从 NestJS v12.5 开始，请求中的部分数量（文本字段和文件总和，`limits.parts`）默认为 1000，与 Fastify 一致，如果请求超过此数量，将以 `400 Too many parts` 拒绝。这也限制了 `limits.fields`、`limits.files` 或 `maxCount` 上限为 1000 以上，除非提高了 `limits.parts`。将其设置为 `Infinity` 以解除限制。
 
 ##### 字段名称限制
 
-像 `user[address][city]` 或 `tags[2]` 这样的字段名称会在请求体中构建嵌套对象和数组。有两个限制约束了它们：`fieldNestingDepth`（嵌套级别数，`a[b][c]` 为 2）和 `fieldArrayIndexLimit`（最高数组索引，`tags[2]` 使用索引 2）。任何超过这些限制的请求都将以 `400 Bad Request` 响应被拒绝。从 NestJS v12.2 开始，它们的默认值分别为 32 和 1000（Multer 保持无限），因此单个请求无法构建任意深度的主体或巨大的数组。将其设置为 `Infinity` 以解除限制。
+像 `user[address][city]` 或 `tags[2]` 这样的字段名称会在请求体中构建嵌套对象和数组。两个限制约束了它们：`fieldNestingDepth`（嵌套级别数，`a[b][c]` 为 2）和 `fieldArrayIndexLimit`（最高数组索引，`tags[2]` 使用索引 2）。任何超过其中一个的请求都将以 `400 Bad Request` 响应被拒绝。从 NestJS v12.2 开始，它们的默认值分别为 32 和 1000（Multer 保持无限），因此单个请求不能构建任意深度的主体或巨大的数组。将其设置为 `Infinity` 以解除限制。
 
 ##### 磁盘存储
 
-为保持内存使用量与文件大小无关，使用 `diskStorage()` 引擎将上传写入磁盘。然后 Multer 会在文件到达时将其流式传输到磁盘，并且文件对象暴露 `destination`、`filename` 和 `path`，而不是 `buffer`。
+为保持内存使用量与文件大小无关，请使用 `diskStorage()` 引擎将上传写入磁盘。然后，Multer 会在文件到达时将其流式传输到磁盘，并且文件对象暴露 `destination`、`filename` 和 `path`，而不是 `buffer`。
 
 ```typescript
 import { extname } from 'node:path';
@@ -428,17 +430,17 @@ uploadFile(@UploadedFile() file: Express.Multer.File) {
 
 要将相同的存储和限制应用于模块中的每个文件拦截器，请将其设置为 [default options](/techniques/file-upload#默认选项) 或使用 [async configuration](/techniques/file-upload#异步配置)。
 
-存储在磁盘上的文件在路由处理程序运行后不会自动删除。一旦处理完成（包括处理失败时），请删除它们（例如使用来自 `fs/promises` 的 `unlink()`）。从 NestJS v12.2 开始，如果管道拒绝了请求（例如，因为 `ParseFilePipe` 验证失败），则不会运行路由处理程序，并且在发送错误响应后会删除存储的文件。
+存储在磁盘上的文件在路由处理程序运行后不会自动删除。一旦处理完成（包括处理失败时），请删除它们（例如使用来自 `fs/promises` 的 `unlink()`）。从 NestJS v12.2 开始，如果一个管道拒绝了请求（例如，因为 `ParseFilePipe` 验证失败），则不会运行路由处理程序，并且在发送错误响应后会删除存储的文件。
 
-##### 发送文件到外部存储
+##### 发送到外部存储
 
-要在 S3、Cloudflare R2 或其他外部存储中存储上传文件，而无需在内存中缓冲或写入临时文件，请使用一个在文件到达时将其流式传输到目标位置的存储引擎。[`@nestjs/storage`](/application/file-storage) 包提供了一个这样的引擎，即 `uploadToDisk()`，您将其作为 `FileInterceptor()` 的 `storage` 选项传递。参见 [Upload product photos](/application/file-storage#upload-product-photos)。任何其他 Multer [storage engine](https://github.com/expressjs/multer/blob/main/StorageEngine.md) 都以相同方式工作。
+要在 S3、Cloudflare R2 或其他外部存储中存储上传文件，而无需在内存中缓冲或写入临时文件，请使用一个将每个文件流式传输到其目标位置的存储引擎。[`@nestjs/storage`](/application/file-storage) 包提供了一个，即 `uploadToDisk()`，您将其作为 `FileInterceptor()` 的 `storage` 选项传递。参见 [Upload product photos](/application/file-storage#upload-product-photos)。任何其他 Multer [storage engine](https://github.com/expressjs/multer/blob/main/StorageEngine.md) 都以相同方式工作。
 
 > info **提示** 在 `FastifyAdapter` 上，您也可以在路由处理程序内部使用 `FileStreamInterceptor()` 接收文件流。参见 [Streaming uploads](/techniques/file-upload#streaming-uploads)。
 
 #### Fastify
 
-从 NestJS v12.1 开始，在 `FastifyAdapter` 上运行的应用程序（参见 [Fastify adapter](/techniques/performance#fastify-adapter)）可以使用相同的 API 处理文件上传，该 API 由 [@fastify/multipart](https://github.com/fastify/fastify-multipart) 插件提供支持，而不是 Multer。本章中描述的拦截器接受相同的参数和选项，以相同的方式填充 ⟦Request⟧，并以相同的错误响应失败，而 `@UploadedFile()`、`@UploadedFiles()`、`ParseFilePipe`、`ParseFilePipeBuilder` 和内置的文件验证器保持不变。
+从 NestJS v12.1 开始，在 `FastifyAdapter` 上运行的应用程序（参见 [Fastify adapter](/techniques/performance#fastify-adapter)）可以使用相同的 API 处理文件上传，该 API 由 [@fastify/multipart](https://github.com/fastify/fastify-multipart) 插件提供支持，而不是 Multer。本章中描述的拦截器接受相同的参数和选项，以相同的方式填充请求，并以相同的错误响应失败，同时 `@UploadedFile()`、`@UploadedFiles()`、`ParseFilePipe`、`ParseFilePipeBuilder` 和内置的文件验证器保持不变。
 
 首先，安装插件：
 
@@ -447,7 +449,7 @@ $ npm i @fastify/multipart
 
 ```
 
-无需注册它：一旦应用程序使用其中一个上传拦截器，`FastifyAdapter` 就会自动注册该插件（在不使用此类拦截器的应用程序中，它根本不会被注册）。如果未安装该包，应用程序将以名称错误启动失败。
+无需注册它：一旦您的应用程序使用其中一个上传拦截器，`FastifyAdapter` 就会自动注册该插件（在不使用上传拦截器的应用程序中，它根本不会被注册）。如果未安装该包，应用程序将以名称错误启动失败。
 
 接下来，从 `@nestjs/platform-fastify/multipart` 而不是 `@nestjs/platform-express` 导入拦截器。控制器其余部分保持不变，只是文件被类型化为 `UploadedMultipartFile`：
 
@@ -487,7 +489,7 @@ export class FilesController {
 
 ```
 
-> info **提示** 从 `@nestjs/platform-fastify/multipart` 导出的所有内容也从 `@nestjs/platform-fastify` 包根重新导出。拦截器仅与 `FastifyAdapter` 工作：使用 `ExpressAdapter`，应用程序将启动失败，因此请继续从 `@nestjs/platform-express` 导入它们。
+> info **提示** 从 `@nestjs/platform-fastify/multipart` 导出的所有内容也从 `@nestjs/platform-fastify` 包根重新导出。拦截器仅与 `FastifyAdapter` 配合使用：使用 `ExpressAdapter`，应用程序将启动失败，因此请继续从 `@nestjs/platform-express` 导入它们。
 
 下表将 Express API 映射到其 Fastify 对应项：
 
@@ -500,7 +502,7 @@ export class FilesController {
 | `memoryStorage()` 和 `diskStorage()` 来自 `multer` 包                                                       | `memoryStorage()` 和 `diskStorage()`                                                          |
 | -                                                                                                                     | `FileStreamInterceptor()` (参见 [Streaming uploads](/techniques/file-upload#streaming-uploads)) |
 
-拦截器选项与 Multer 接受的相同：`dest`、`storage`、`limits`（一个对象，或接收 ⟦Request⟧ 并返回一个的函数）、`fileFilter`、`preservePath` 和 `defParamCharset`。上传的文件作为 `req.file` 或 `req.files` 暴露，文本字段作为 `req.body` 暴露，与 Multer 完全相同。`UploadedMultipartFile` 的形状与 `Express.Multer.File` 相同，因此您不需要 `@types/multer` 包。
+拦截器选项与 Multer 接受的相同：`dest`、`storage`、`limits`（一个对象，或接收请求并返回一个的函数）、`fileFilter`、`preservePath` 和 `defParamCharset`。上传的文件作为 `req.file` 或 `req.files` 暴露，文本字段作为 `req.body` 暴露，与 Multer 完全相同。`UploadedMultipartFile` 的形状与 `Express.Multer.File` 相同，因此您不需要 `@types/multer` 包。
 
 `MultipartModule` 为导入它的模块的上传拦截器设置默认选项，就像 `MulterModule` 一样。其 `registerAsync()` 方法接受 `useFactory`（带有 `imports` 和 `inject`）、`useClass` 和 `useExisting`。
 
@@ -513,7 +515,7 @@ MultipartModule.register({
 
 ##### 存储
 
-与 Multer 一样，除非设置了 `dest` 或 `storage` 选项，否则文件保留在内存中（在 `file.buffer` 中）。`dest` 将每个文件写入给定文件夹下的随机名称，而 `diskStorage()` 函数允许您选择文件夹和文件名。磁盘存储在文件上设置 `destination`、`filename` 和 `path`，而不是 `buffer`。
+与 Multer 一样，除非您设置了 `dest` 或 `storage` 选项，否则文件保留在内存中（在 `file.buffer` 中）。`dest` 将每个文件写入给定文件夹下的随机名称，而 `diskStorage()` 函数允许您选择文件夹和文件名。磁盘存储在文件上设置 `destination`、`filename` 和 `path`，而不是 `buffer`。
 
 ```typescript
 import {
@@ -558,9 +560,9 @@ const app = await NestFactory.create<NestFastifyApplication>(
 
 ```
 
-设置在路由上的限制会按键合并到使用 `MultipartModule` 键设置的限制上，并且两者都合并到应用程序范围的限制之上。例外情况是 `fieldNameSize`、`fieldNestingDepth`、`fieldArrayIndexLimit` 和 `jsonFieldsSize`，拦截器不会从插件选项中读取它们——请在路由上设置它们或使用 `MultipartModule`。
+在路由上设置的限制会按键合并 `MultipartModule` 设置的限制，并且两者都合并到应用程序范围的限制之上。例外情况是 `fieldNameSize`、`fieldNestingDepth`、`fieldArrayIndexLimit` 和 `jsonFieldsSize`，拦截器不会从插件选项中读取它们——请在路由上设置它们或使用 `MultipartModule`。
 
-使用 `application/json` 内容类型发送的文本字段会解析后到达（参见 [Differences from Multer](/techniques/file-upload#differences-from-multer)）。从 NestJS v12.5 开始，此类字段的 JSON 文本在每个 ⟦Request⟧ 中总共限制为 1 MiB（与默认 Fastify `bodyLimit` 相同），超过此限制的 ⟦Request⟧ 将以 `400 JSON field values too large` 被拒绝。使用 `limits.jsonFieldsSize` 提高它，或将其设置为 `Infinity` 以解除限制。
+使用 `application/json` 内容类型发送的文本字段会解析后到达（参见 [Differences from Multer](/techniques/file-upload#differences-from-multer)）。从 NestJS v12.5 开始，此类字段的 JSON 文本在每个请求中总共限制为 1 MiB（与默认 Fastify `bodyLimit` 相同），超过此限制的请求将以 `400 JSON field values too large` 被拒绝。使用 `limits.jsonFieldsSize` 提高它，或将其设置为 `Infinity` 以解除限制。
 
 ##### 插件注册
 
@@ -571,7 +573,7 @@ const app = await NestFactory.create<NestFastifyApplication>(
 - `true`：与上同，使用插件的默认选项
 - `false`：适配器从不注册插件，适用于自行注册或使用其他库解析 multipart 请求的应用程序（上传拦截器仍需要 `@fastify/multipart`，如果未注册则应用程序启动失败）
 
-当在依赖注入系统外部实例化上传拦截器时，将该选项设置为 `true`（或传入一个选项对象），例如传递给 `app.useGlobalInterceptors()` 的 `new (FileInterceptor('file'))()`，因为它不会触发自动注册。当上传拦截器仅在应用程序启动后加载的 [lazy-loaded modules](/fundamentals/lazy-loading-modules) 中使用时也适用，因为此时插件已无法注册。
+当在依赖注入系统外部实例化上传拦截器时（例如传递给 `app.useGlobalInterceptors()` 的 `new (FileInterceptor('file'))()`），请将该选项设置为 `true`（或传递一个选项对象），因为它不会触发自动注册。当上传拦截器仅在在应用程序启动后加载的 [lazy-loaded modules](/fundamentals/lazy-loading-modules) 中使用时，情况也是如此，因为此时无法再注册插件。
 
 如果您倾向于自行注册插件，请将其传递给 `app.register()`，无论是在 `app.init()` 之前还是之后。适配器会接管此注册，因此插件只注册一次，并且您的选项优先于通过 `multipart` 选项传递的选项：
 
@@ -586,11 +588,11 @@ await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
 
 ```
 
-> 警告 **警告** 直接在 Fastify 实例（`app.getHttpAdapter().getInstance().register(multipart)`）上注册 `@fastify/multipart`，或将其动态 `import()` 传递给 `app.register()`，仅在 `app.init()` 之前有效（该时间点由 `app.listen()` 调用）。之后，适配器已为您的上传拦截器注册了插件，Fastify 将以 `FST_ERR_DEC_ALREADY_PRESENT` 错误失败。请改用 `app.register(multipart)` 或 `multipart` 选项，或将选项设置为 `false` 来自行管理插件。
+> 警告 **警告** 直接在 Fastify 实例（`app.getHttpAdapter().getInstance().register(multipart)`）上注册 `@fastify/multipart`，或将其动态 `import()` 传递给 `app.register()`，仅在 `app.init()` 之前有效（该时间点由 `app.listen()` 调用）。之后，适配器已为您的上传拦截器注册了插件，Fastify 将以 `FST_ERR_DEC_ALREADY_PRESENT` 错误失败。请改用 `app.register(multipart)` 或 `multipart` 选项，或将选项设置为 `false` 以自行管理插件。
 
 ##### 流式上传
 
-到目前为止描述的拦截器在路由处理程序运行之前会存储每个文件（在内存中或在磁盘上）。如果希望在文件到达时进行处理，例如将大文件上传管道传输到其最终目的地，请使用 `FileStreamInterceptor()`，该功能仅在 Fastify 上可用。它接受包含文件的字段名称和一个可选的选项对象（与其它拦截器相同，但排除 `dest` 和 `storage`），并将一个具有 `stream` 属性的文件交给路由处理程序，而不是 `buffer`：
+到目前为止描述的拦截器在路由处理程序运行之前会存储每个文件（在内存中或在磁盘上）。如果希望在文件到达时进行处理，例如将大文件上传管道传输到最终目的地，请使用 `FileStreamInterceptor()`，该功能仅在 Fastify 上可用。它接受包含文件的字段名称和一个可选的选项对象（与其它拦截器相同，但排除 `dest` 和 `storage`），并将一个具有 `stream` 属性的文件交给路由处理程序，而不是 `buffer`：
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -616,25 +618,25 @@ async uploadFile(@UploadedFile() file: MultipartFileStream, @Body() body) {
 
 由于文件从未被缓冲，适用以下几条规则：
 
-- 文本字段必须在表单中位于文件之前。在文件之前发送的字段可在 `req.body`（`@Body()`）中获取，而文件之后的部分不会被解析。
-- 在给定字段中只接受一个文件。在任何其他字段中的文件将以 `400 Unexpected file field` 响应失败请求。
-- 文件大小事先未知，因此不适用 `MaxFileSizeValidator`，也不适用 `FileTypeValidator` 的魔术数字检查（要仅比较客户端提供的 mime 类型，请将其 `skipMagicNumbersValidation` 选项设置为 `true`）。仍会强制执行 `fileSize` 限制：一旦超出，流将以 `PayloadTooLargeException` 错误。
-- 路由处理程序未读取的内容在发送响应之前将被丢弃，以便客户端可以完成上传。当处理程序返回 `StreamableFile`（可能是上传本身）时，响应发送后其余的上传内容将被丢弃。因此，如果处理程序响应了除上传以外的 `StreamableFile`，则应先读取上传——否则，仍在连接上上传的客户端可能会以 `EPIPE` 或 `ECONNRESET` 错误失败。
+- 文本字段必须在表单中位于文件之前。在文件之前发送的字段可在 `req.body`（`@Body()`）中访问，而文件之后的部分不会被解析。
+- 在给定字段中只接受一个文件。任何其他字段中的文件将以 `400 Unexpected file field` 响应失败请求。
+- 文件大小事先未知，因此 `MaxFileSizeValidator` 不适用，`FileTypeValidator` 的魔术数字检查也不适用（将其 `skipMagicNumbersValidation` 选项设置为 `true` 以仅比较客户端提供的 mime 类型）。仍会执行 `fileSize` 限制：一旦超出，流将以 `PayloadTooLargeException` 错误。
+- 路由处理程序未读取的部分在发送响应之前将被丢弃，以便客户端可以完成上传。当处理程序返回一个 `StreamableFile`（可能是上传本身）时，一旦响应发送，上传的其余部分将被丢弃。因此，如果处理程序响应了除上传以外的 `StreamableFile`，则应先读取上传——否则，仍在连接上上传的客户端可能会以 `EPIPE` 或 `ECONNRESET` 错误失败。
 
 ##### 与 Multer 的区别
 
 除了 [default limits](/techniques/file-upload#limits)，Fastify 拦截器与 Multer 的区别如下：
 
-- 接受正好为 `fieldSize` 字节的文本字段，而 Multer 会拒绝它。
-- 可能污染原型（`constructor`）的字段名（或包含 `__proto__`、`constructor` 或 `prototype` 段的名称，例如 `user[constructor]`）将以 `400 Invalid field name` 响应失败请求。Multer 会接受它们。
-- 使用 `Content-Type: application/json` 头部发送的文本字段会以已解析的形式到达，无效的 JSON 将以 `400` 响应失败请求（一个 `@fastify/multipart` 功能）。格式错误的 part 头部行将被忽略，而 Multer 会以 `400` 响应失败请求。
+- 接受正好 `fieldSize` 字节的文本字段，而 Multer 会拒绝它。
+- 可能污染原型（`constructor`），或包含 `__proto__`、`constructor` 或 `prototype` 段的字段名（例如 `user[constructor]`）将以 `400 Invalid field name` 响应失败请求。Multer 接受它们。
+- 使用 `Content-Type: application/json` 标头的文本字段会到达已解析的状态，无效的 JSON 将以 `400` 响应失败请求（一个 `@fastify/multipart` 功能）。格式错误的 part 头部行将被忽略，而 Multer 将以 `400` 响应失败请求。
 - `fileFilter` 函数和存储引擎接收 Fastify 请求而不是 Express 请求。
-- 不支持 `attachFieldsToBody` 插件选项，因为它在拦截器运行之前就消耗了请求体。
+- 不支持 `attachFieldsToBody` 插件选项，因为它在拦截器运行前消耗了请求体。
 - Multer 的 `highWaterMark`、`fileHwm`、`defCharset` 和 `streamHandler` 选项不受拦截器支持。
 
 #### 示例
 
-可在此处获取文件上传的有效示例 [here](https://github.com/nestjs/nest/tree/master/sample/29-file-upload)。
+一个可工作的文件上传示例可在 [here](https://github.com/nestjs/nest/tree/master/sample/29-file-upload) 查看。
 
 #### 流式文件
 
@@ -652,13 +654,13 @@ export class FileController {
 
 ```
 
-使用此方法，处理程序接管了响应，因此不再运行控制器后的 [interceptor](/overview/interceptors) 逻辑。相反，返回一个 `StreamableFile` 实例，Nest 会为您将其管道传输到响应中。对于非文件内容，例如 LLM 的令牌，请参阅 [Streaming responses](/http/streaming-responses)。
+使用此方法，处理程序接管了响应，因此不再运行后控制器 [interceptor](/overview/interceptors) 逻辑。相反，返回一个 `StreamableFile` 实例，Nest 会为您将其管道传输到响应中。对于非文件内容，例如 LLM 的令牌，请参阅 [Streaming responses](/http/streaming-responses)。
 
-> info **注意** 流式传输文件适用于 **HTTP 应用程序**。下面的示例不适用于 GraphQL 或微服务应用程序。
+> info **注意** 流式文件适用于 **HTTP 应用程序**。下面的示例不适用于 GraphQL 或微服务应用程序。
 
 ##### Streamable 文件类
 
-`StreamableFile` 包含要发送的内容。其构造函数接受一个 `Readable` 流或一个 `Uint8Array`（包括一个 `Buffer`）。下面的示例返回 `package.json` 文件而不是 JSON 响应。相同的方法适用于图像、文档和任何其他文件类型：
+`StreamableFile` 包含要发送的内容。其构造函数接受一个 `Readable` 流或一个 `Uint8Array`（包括一个 `Buffer`）。下面的示例返回 `package.json` 文件而不是 JSON 响应。相同的处理方法适用于图像、文档和任何其他文件类型：
 
 ```typescript
 import { Controller, Get, StreamableFile } from '@nestjs/common';
@@ -682,7 +684,7 @@ export class FileController {
 
 ##### 响应头
 
-默认情况下，`Content-Type` 响应头是 `application/octet-stream`。要更改它，并设置 `Content-Disposition` 和 `Content-Length` 头，请将 `type`、`disposition` 和 `length` 选项传递给 `StreamableFile` 构造函数：
+默认情况下，`Content-Type` 响应头是 `application/octet-stream`。要更改它，并设置 `Content-Disposition` 和 `Content-Length` 头部，请将 `type`、`disposition` 和 `length` 选项传递给 `StreamableFile` 构造函数：
 
 ```typescript
 @Get()
@@ -698,7 +700,7 @@ getFile(): StreamableFile {
 
 当内容是 `Uint8Array` 时，`length` 默认为其大小。对于流，如果您提前知道大小，请自行设置 `length`。
 
-也可以使用 [`@Header()`](/overview/controllers#response-headers) 装饰器设置具有静态值的头：
+也可以使用 [`@Header()`](/overview/controllers#response-headers) 装饰器设置具有静态值的头部：
 
 ```typescript
 @Get()
@@ -711,7 +713,7 @@ getFile(): StreamableFile {
 
 ```
 
-要在运行时计算头，请启用 `passthrough` 将响应对象注入，这样 Nest 仍然会发送返回的 `StreamableFile`：
+要在运行时计算头部，请启用 `passthrough` 将响应对象注入，这样 Nest 仍然会发送返回的 `StreamableFile`：
 
 ```typescript
 import type { Response } from 'express';
@@ -730,7 +732,7 @@ getFile(@Res({ passthrough: true }) res: Response): StreamableFile {
 
 ##### 流错误
 
-使用 Express 适配器时，如果流在发送任何数据之前发出错误，客户端将收到 `400 Bad Request` 响应，并且错误会被记录。从 NestJS v12.2 开始，响应体不再包含错误消息，其中可能包括文件路径。如果数据已发送，响应将被结束。要自定义此行为，请向 `setErrorHandler()` 方法传递一个处理程序：
+使用 Express 适配器时，如果在发送任何数据之前流发出错误，客户端将收到 `400 Bad Request` 响应，并且错误将被记录。从 NestJS v12.2 开始，响应体不再包含错误消息，其中可能包括文件路径。如果数据已发送，响应将被结束。要自定义此行为，请向 `setErrorHandler()` 方法传递一个处理程序：
 
 ```typescript
 @Get()
@@ -748,7 +750,7 @@ getReport(): StreamableFile {
 
 ```
 
-`setErrorLogger()` 方法替换了记录错误的函数：即默认错误处理程序响应的错误，以及响应流在写入文件时发出的错误。
+`setErrorLogger()` 方法替换了记录错误的函数：包括默认错误处理程序响应的错误，以及响应流在写入文件时发出的错误。
 
 > info **注意** 错误处理程序和错误记录器适用于 Express 和 Node 适配器。使用 Fastify 适配器时，流错误由 [exceptions layer](/overview/exception-filters) 处理，因此默认情况下客户端会收到 `500 Internal Server Error` 响应。
 

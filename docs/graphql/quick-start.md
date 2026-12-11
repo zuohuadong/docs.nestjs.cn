@@ -1,17 +1,17 @@
 <!-- 此文件从 content/graphql/quick-start.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:07:22.424Z -->
+<!-- 生成时间: 2026-12-11T17:57:00.788Z -->
 <!-- 源文件: content/graphql/quick-start.md -->
-<!-- 源哈希: 1309f25453eb84c35d2970f9a4b355dc -->
+<!-- 源哈希: e413692494cc2c2839a48d6d6deac6c4 -->
 
-## 利用 TypeScript & GraphQL 的强大能力
+## 利用 TypeScript 和 GraphQL 的强大功能
 
-[GraphQL](https://graphql.org/) 是用于 API 的查询语言，也是使用现有数据来满足这些查询的运行时。它解决了 REST API 中通常存在的大量问题。背景信息请参阅此 [comparison of GraphQL and REST](https://www.apollographql.com/blog/graphql-vs-rest)。结合 [TypeScript](https://www.typescriptlang.org/)，GraphQL 为您的查询和端到端类型提供了更好的类型安全。
+[GraphQL](https://graphql.org/) 是用于 API 的查询语言，也是使用现有数据来满足这些查询的运行时。它解决了 REST API 中通常存在的大量问题。有关背景信息，请参阅此 [comparison of GraphQL and REST](https://www.apollographql.com/blog/graphql-vs-rest)。结合 [TypeScript](https://www.typescriptlang.org/)，GraphQL 为您的查询提供了更好的类型安全和端到端类型。
 
-本章假设您对 GraphQL 有基本了解，重点是使用内置的 `@nestjs/graphql` 模块。`GraphQLModule` 可以配置为使用 [Apollo](https://www.apollographql.com/) 服务器（使用 `@nestjs/apollo` 驱动）或 [Mercurius](https://github.com/mercurius-js/mercurius)（使用 `@nestjs/mercurius` 驱动）。Nest 为这两个包提供了官方集成（另见下文 [third-party integrations](/graphql/quick-start#third-party-integrations)）。
+本章假设您对 GraphQL 有基本的了解，重点是使用内置的 `@nestjs/graphql` 模块。`GraphQLModule` 可以配置为使用 [Apollo](https://www.apollographql.com/) 服务器（使用 `@nestjs/apollo` 驱动）或 [Mercurius](https://github.com/mercurius-js/mercurius)（使用 `@nestjs/mercurius` 驱动）。Nest 为这两个包提供了官方集成（另见下文 [third-party integrations](/graphql/quick-start#third-party-integrations)）。
 
-您也可以构建自己的驱动（参见 [Creating a custom driver](/graphql/guards-interceptors#创建自定义驱动)）。
+您也可以构建自己的驱动程序（参见 [Creating a custom driver](/graphql/guards-interceptors#创建自定义驱动)）。
 
-> info **提示** 要分步构建完整的 GraphQL API，包括认证、批处理嵌套字段、按字段授权和订阅，请遵循 [Build a GraphQL API in Node.js](/tutorials/graphql-api)。
+> info **提示** 要逐步构建完整的 GraphQL API，包括认证、批处理嵌套字段、按字段授权和订阅，请遵循 [Build a GraphQL API in Node.js](/tutorials/graphql-api)。
 
 #### 安装
 
@@ -29,11 +29,11 @@ $ npm i @nestjs/graphql @nestjs/apollo @apollo/server @as-integrations/express5 
 
 ```
 
-> warning **警告** `@nestjs/apollo` v14 要求 **Apollo Server v5**（即 `@apollo/server` 包）。如果您是从旧版本的 Apollo Server 升级，请参阅 [Apollo Server migration guide](https://www.apollographql.com/docs/apollo-server/migration/)。
+> warning **警告** `@nestjs/apollo` v14 需要 **Apollo Server v5**（即 `@apollo/server` 包）。如果您是从旧版本的 Apollo Server 升级，请参阅 [Apollo Server migration guide](https://www.apollographql.com/docs/apollo-server/migration/)。
 
 #### 概述
 
-Nest 提供了两种构建 GraphQL 应用程序的方式：**代码优先** 和 **模式优先**。选择最适合您的方式。本 GraphQL 部分的大多数章节分为两部分：一部分介绍**代码优先**方法，另一部分介绍**模式优先**方法。
+Nest 提供了两种构建 GraphQL 应用程序的方式：**代码优先** 和 **模式优先**。选择最适合您的那一种。本 GraphQL 部分的大多数章节分为两部分：一部分介绍**代码优先**方法，另一部分介绍**模式优先**方法。
 
 在**代码优先**方法中，您使用装饰器和 TypeScript 类来生成相应的 GraphQL 模式。如果您偏好完全在 TypeScript 中工作并避免在不同语言语法之间切换，则适合此方法。
 
@@ -41,7 +41,7 @@ Nest 提供了两种构建 GraphQL 应用程序的方式：**代码优先** 和 
 
 <app-banner-courses-graphql-cf></app-banner-courses-graphql-cf>
 
-#### 开始使用 GraphQL & TypeScript
+#### 开始使用 GraphQL 和 TypeScript
 
 > info **提示** 以下章节使用 `@nestjs/apollo` 包。如需使用 Mercurius，请参阅 [Mercurius integration](/graphql/quick-start#mercurius-集成)。
 
@@ -65,7 +65,7 @@ export class AppModule {}
 
 > info **提示** 对于 Mercurius 集成，请使用 `MercuriusDriver` 和 `MercuriusDriverConfig`。两者都从 `@nestjs/mercurius` 包导出。
 
-`forRoot()` 方法接受一个选项对象，该对象会传递给底层驱动实例（有关可用设置，请参阅 [Apollo](https://www.apollographql.com/docs/apollo-server/api/apollo-server) 和 [Mercurius](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options)）。例如，要禁用 GraphQL IDE，请传递以下选项：
+`forRoot()` 方法接受一个选项对象，该对象会被传递给底层驱动实例（有关 [Apollo](https://www.apollographql.com/docs/apollo-server/api/apollo-server) 和 [Mercurius](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options) 的可用设置，请参阅）。例如，要禁用 GraphQL IDE，请传递以下选项：
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -114,19 +114,19 @@ userAgent(@Context('req') req: Request): string {
 
 #### GraphQL IDE
 
-[GraphiQL](https://github.com/graphql/graphiql) 是默认的图形化、交互式、浏览器内 GraphQL IDE。它在与 GraphQL 服务器相同的 URL 上提供服务，因此您需要配置并运行一个基本的 GraphQL 服务器才能访问它。要立即尝试，请安装并构建 [code first sample application](https://github.com/nestjs/nest/tree/master/sample/23-graphql-code-first)。如果您跟着这些代码示例操作，一旦完成 [Resolvers chapter](/graphql/resolvers-map) 中的步骤，GraphiQL 就会可用。
+[GraphiQL](https://github.com/graphql/graphiql) 是默认的图形化、交互式、浏览器内 GraphQL IDE。它在与 GraphQL 服务器相同的 URL 上提供服务，因此您需要配置并运行一个基本的 GraphQL 服务器才能访问它。要立即尝试，请安装并构建 [code first sample application](https://github.com/nestjs/nest/tree/master/sample/23-graphql-code-first)。如果您遵循这些代码示例，一旦完成 [Resolvers chapter](/graphql/resolvers-map) 中的步骤，GraphiQL 即可使用。
 
-应用程序运行后，打开您的浏览器并导航到 `http://localhost:3000/graphql`（主机和端口可能因您的配置而异）。您将看到 GraphiQL，如下所示。
+应用程序运行后，打开浏览器并导航到 `http://localhost:3000/graphql`（主机和端口可能因您的配置而异）。您将看到 GraphiQL，如下所示。
 
 <figure>
   <img src="/assets/playground.png" alt="" />
 </figure>
 
-> info **注意** `@nestjs/mercurius` 集成也使用了 [GraphiQL](https://github.com/graphql/graphiql)。
+> info **注意** `@nestjs/mercurius` 集成也使用 [GraphiQL](https://github.com/graphql/graphiql)。
 
 ##### 启用和禁用 GraphiQL
 
-自 `@nestjs/graphql` v14 起，GraphiQL 是唯一的内置 GraphQL IDE；旧的 `graphql-playground` 已被移除。使用 Apollo 驱动时，只要 `NODE_ENV` 不是 `production`，GraphiQL 就会自动启用。在开发环境中，它无需任何配置即可工作；在生产环境中，着陆页默认被禁用。
+自 `@nestjs/graphql` v14 起，GraphiQL 是唯一的内置 GraphQL IDE；旧的 `graphql-playground` 已被移除。使用 Apollo 驱动时，只要 `NODE_ENV` 不是 `production`，GraphiQL 就会自动启用。在开发环境中，它无需任何配置即可工作；在生产环境中，着陆页默认禁用。
 
 要明确控制它，请使用 `graphiql` 选项：
 
@@ -146,7 +146,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 
 ```
 
-> warning **警告** `playground` 选项仍然存在，但仅作为 `graphiql` 的**已弃用布尔别名**。如果两者都设置，`graphiql` 优先。请将 `playground: false` 迁移到 `graphiql: false`，将 `playground: true` 迁移到 `graphiql: true`。
+> warning **警告** `playground` 选项仍然存在，但仅作为 `graphiql` 的**已弃用布尔别名**。如果两者都设置，`graphiql` 优先。将 `playground: false` 迁移到 `graphiql: false`，将 `playground: true` 迁移到 `graphiql: true`。
 
 ##### 配置 GraphiQL
 
@@ -173,7 +173,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 <table>
   <tr>
     <td><code>url</code></td>
-    <td>IDE 发送操作到的端点。默认为驱动的 <code>path</code> 选项，因此仅在 IDE 应针对的 URL 与其提供服务的 URL 不同时才设置。</td>
+    <td>IDE 发送操作的端点。默认为驱动程序的 <code>path</code> 选项，因此仅在 IDE 应针对的 URL 与其提供服务的 URL 不同时才设置。</td>
   </tr>
   <tr>
     <td><code>headers</code></td>
@@ -181,11 +181,11 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
   </tr>
   <tr>
     <td><code>shouldPersistHeaders</code></td>
-    <td>是否将头部编辑器的内容持久化到浏览器存储中。默认值：<code>true</code>。</td>
+    <td>头部编辑器内容是否保存在浏览器存储中。默认值：<code>true</code>。</td>
   </tr>
   <tr>
     <td><code>isHeadersEditorEnabled</code></td>
-    <td>是否在编辑器工具内部显示头部编辑器。设置为 <code>false</code> 可防止用户编辑头部。默认值：<code>true</code>。</td>
+    <td>头部编辑器是否显示在编辑器工具中。设置为 <code>false</code> 可防止用户编辑头部。默认值：<code>true</code>。</td>
   </tr>
   <tr>
     <td><code>inputValueDeprecation</code></td>
@@ -193,11 +193,11 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
   </tr>
 </table>
 
-> info **提示** 由于 GraphiQL 默认在非生产环境中启用，常见的设置是保持默认值，仅在需要暴露 IDE 的可公开访问的非生产环境中设置 `graphiql: false`。
+> info **提示** 由于 GraphiQL 在生产环境之外默认启用，常见的设置是保持默认值，仅在需要暴露 IDE 的可公开访问的非生产环境中设置 `graphiql: false`。
 
 ##### IDE 中的订阅
 
-如果您的应用程序使用 [subscriptions](/graphql/subscriptions)，请使用 `graphql-ws`。对 `subscriptions-transport-ws` 的支持已**移除**：它不再被接受为 `subscriptions` 键，并且该包不再是依赖项。
+如果您的应用程序使用 [subscriptions](/graphql/subscriptions)，请使用 `graphql-ws`。对 `subscriptions-transport-ws` 的支持已**移除**：它不再被接受为 `subscriptions` 键，并且该包也不再是依赖项。
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -235,7 +235,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 
 ```
 
-默认情况下，生成的模式中的类型按其在包含的模块中定义的顺序出现。要按字母顺序对模式进行排序，请将 `sortSchema` 属性设置为 `true`：
+默认情况下，生成的模式中的类型按其在包含的模块中定义的顺序出现。要按字典顺序排序模式，请将 `sortSchema` 属性设置为 `true`：
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -252,7 +252,7 @@ NestJS 仓库中提供了一个完全可运行的 [code first sample](https://gi
 
 #### 模式优先
 
-要使用模式优先方法，首先向选项对象添加一个 `typePaths` 属性。`typePaths` 属性告诉 `GraphQLModule` 在哪里查找您将编写的 GraphQL SDL 模式定义文件。这些文件在内存中组合，因此您可以将模式分割到多个文件中，并将其保留在其解析器旁边。
+要使用模式优先方法，首先向选项对象添加 `typePaths` 属性。`typePaths` 属性告诉 `GraphQLModule` 在哪里查找您将编写的 GraphQL SDL 模式定义文件。这些文件在内存中组合，因此您可以将模式分割到多个文件中，并将其保留在其解析器旁边。
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -262,7 +262,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 
 ```
 
-您通常还需要与 GraphQL SDL 类型对应的 TypeScript 定义（类和接口）。手动编写它们是多余且繁琐的，并且这使您没有单一的事实来源：对 SDL 的任何更改都强制您更新 TypeScript 定义。为解决此问题，`@nestjs/graphql` 包可以**自动生成** TypeScript 定义（来自抽象语法树 [AST](https://en.wikipedia.org/wiki/Abstract_syntax_tree)）。要启用此功能，在配置 `GraphQLModule` 时添加 `definitions` 属性。
+您通常还需要与 GraphQL SDL 类型对应的 TypeScript 定义（类和接口）。手动编写这些定义是多余且繁琐的，并且这使得您没有单一的事实来源：SDL 的任何更改都强制您更新 TypeScript 定义。为解决此问题，`@nestjs/graphql` 包可以**自动生成** TypeScript 定义（来自抽象语法树（[AST](https://en.wikipedia.org/wiki/Abstract_syntax_tree)））。要启用此功能，在配置 `GraphQLModule` 时添加 `definitions` 属性。
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -311,7 +311,7 @@ $ ts-node generate-typings
 
 ```
 
-> info **提示** 您可以预先编译脚本（例如，使用 `tsc`）并使用 `node` 来执行它。
+> info **提示** 您可以预先编译脚本（例如，使用 `tsc`）并使用 `node` 执行它。
 
 要为脚本启用监视模式（每当 `.graphql` 文件更改时重新生成类型定义），请将 `watch` 选项传递给 `generate()` 方法。
 
@@ -393,7 +393,7 @@ const { schema } = app.get(GraphQLSchemaHost);
 
 ```
 
-> info **提示** 在应用程序初始化后（在 `app.listen()` 或 `app.init()` 方法触发 `onModuleInit` 钩子之后）必须调用 `GraphQLSchemaHost#schema` getter。
+> info **提示** 您必须在应用程序初始化后（在 `app.listen()` 或 `app.init()` 方法触发 `onModuleInit` 钩子之后）调用 `GraphQLSchemaHost#schema` getter。
 
 #### 异步配置
 
@@ -411,7 +411,7 @@ GraphQLModule.forRootAsync<ApolloDriverConfig>({
 
 ```
 
-像其他 [factory providers](/fundamentals/dependency-injection#工厂提供者usefactory) 一样，工厂函数可以是异步的，并且可以通过 `inject` 注入依赖项。
+与其他 [factory providers](/fundamentals/dependency-injection#工厂提供者usefactory) 一样，工厂函数可以是异步的，并且可以通过 `inject` 注入依赖项。
 
 ```typescript
 GraphQLModule.forRootAsync<ApolloDriverConfig>({
@@ -485,9 +485,11 @@ export class AppModule {}
 
 `forRoot()` 方法接受一个选项对象，该对象被传递给底层驱动程序实例。有关可用设置，请参阅 [Mercurius plugin options](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options)。
 
+> warning **警告** 与 Apollo Server 不同，Mercurius 默认不启用 CSRF 防护，并且 `FastifyAdapter` 解析 `application/x-www-form-urlencoded` 主体，因此来自另一个站点的纯 HTML 表单可以携带用户的 Cookie 发送一个变更。如果使用 Cookie 对 GraphQL 请求进行认证，请启用 Nest 的 [CSRF protection](/security/csrf) 或设置 Mercurius 的 [`csrfPrevention`](https://github.com/mercurius-js/mercurius/blob/master/docs/security/csrf-prevention.md) 选项。
+
 #### 多个端点
 
-`@nestjs/graphql` 模块也可以同时提供多个端点，您可以决定哪些模块包含在哪个端点中。默认情况下，`GraphQLModule` 会在整个应用程序中搜索解析器。要将此扫描限制在模块子集，请使用 `include` 属性。
+`@nestjs/graphql` 模块也可以同时提供多个端点，您决定哪些模块包含在哪个端点中。默认情况下，`GraphQLModule` 在整个应用程序中搜索解析器。要将此扫描限制在模块子集，请使用 `include` 属性。
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -497,7 +499,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 
 ```
 
-在 **代码优先** 方法中，`include` 选项仅决定扫描哪些模块以查找解析器。使用 `@ObjectType()`、`@InputType()`、`@InterfaceType()`、`@ArgsType()` 装饰的类型，或通过 `registerEnumType()` / `createUnionType()` 注册的类型，仍会包含在每个生成的 `registerIn` 中。要将类型作用域限定到特定模块，请使用 `registerIn` 选项：
+在**代码优先**方法中，`include` 选项仅决定扫描哪些模块以查找解析器。使用 `@ObjectType()`、`@InputType()`、`@InterfaceType()`、`@ArgsType()` 装饰的类型，或通过 `registerEnumType()` / `createUnionType()` 注册的类型，仍会出现在每个生成的模式中。要将类型限定到特定模块，请使用 `registerIn` 选项：
 
 ```typescript
 @ObjectType({ registerIn: () => CatsModule })
@@ -508,7 +510,7 @@ export class Cat {
 
 ```
 
-当使用 `include: [CatsModule]` 构建 `CatsModule` 时，只有分配给 `CatsModule` 的类型才成为其一部分，而分配给其他模块的类型则被排除在外。没有 `registerIn` 的类型保持默认行为，并且在引用它们的每个 `CatsModule` 中都可用。
+当使用 `include: [CatsModule]` 构建模式时，只有分配给 `CatsModule` 的类型才成为其一部分，而分配给其他模块的类型则被排除在外。没有 `registerIn` 的类型保持默认行为，并且在引用它们的每个模式中都可用。
 
 `registerIn` 选项可在 `@InputType()`、`@InterfaceType()` 和 `@ArgsType()` 上使用，也可在 `registerEnumType()` 和 `createUnionType()` 上使用：
 
