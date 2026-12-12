@@ -1,7 +1,7 @@
 <!-- 此文件从 content/openapi/introduction.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:59:14.878Z -->
+<!-- 生成时间: 2026-12-12T16:51:00.497Z -->
 <!-- 源文件: content/openapi/introduction.md -->
-<!-- 源哈希: 05f6cbe16459939dc7bc9c4adc3d508c -->
+<!-- 源哈希: 1aac9a63751cc39304b50f868ac26896 -->
 
 ### 简介
 
@@ -57,7 +57,7 @@ await bootstrap();
 
 接下来，调用 `setup()` 方法。它接受：
 
-1. 要挂载 Swagger UI 的路径
+1. 挂载 Swagger UI 的路径
 2. 一个应用程序实例
 3. 文档对象，或返回该对象的工厂函数（如上所示）
 4. 一个可选的配置对象（参见 [setup options](/openapi/introduction#设置选项)）
@@ -87,7 +87,7 @@ $ npm run start
 >
 > 这将其暴露在 `http://localhost:3000/swagger/json`。
 
-> 警告 **警告** `setup()` 在 `/api` 处提供 Swagger UI，文档在 `/api-json` 和 `/api-yaml`（或您使用 `jsonDocumentUrl` 和 `yamlDocumentUrl` 设置的路径）处提供，对任何可以访问应用程序的人都有效，在所有环境中都是如此。[Guards](/overview/guards) 不对这些路由运行，因此全局 守卫 不会保护它们；在使用 Express 和 Node 适配器时，只有在调用 `setup()` 之前注册时，[middleware](/overview/middlewares) 才会对它们运行。仅在非生产环境中注册 `setup()`，或者在所有三个路径前放置您自己的中间件，因为仅有 `app.use('/api', ...)` 会使另外两个路径开放：
+> 警告 **警告** `setup()` 在 `/api` 提供 Swagger UI，在 `/api-json` 和 `/api-yaml`（或您使用 `jsonDocumentUrl` 和 `yamlDocumentUrl` 设置的路径）提供文档，对任何可以访问应用程序的人都有效，在所有环境中。[Guards](/overview/guards) 不对这些路由运行，因此全局守卫不会保护它们；在使用 Express 和 Node 适配器时，只有在调用 `setup()` 之前注册时，[middleware](/overview/middlewares) 才会对它们运行。仅在非生产环境中注册 `setup()`，或者在所有三个路径前放置您自己的中间件，因为仅有 `app.use('/api', ...)` 会使另外两个路径开放：
 >
 > ```typescript
 > if (process.env.NODE_ENV !== 'production') {
@@ -203,7 +203,7 @@ export interface SwaggerDocumentOptions {
 
 ```
 
-例如，要生成操作名称如 `createUser` 而不是 `UsersController_createUser`，请设置以下内容：
+例如，要生成像 `createUser` 这样的操作名称而不是 `UsersController_createUser`，请设置以下内容：
 
 ```typescript
 const options: SwaggerDocumentOptions =  {
@@ -241,7 +241,7 @@ export class CatsController {
 
 ```
 
-Swagger 模块会拾取这些模式，并将其转换为生成的文档中的请求体和参数。
+Swagger 模块会拾取这些模式，并将其转换为生成文档中的请求体和参数。
 
 ##### 无需配置的库
 
@@ -249,7 +249,7 @@ Swagger 模块会拾取这些模式，并将其转换为生成的文档中的请
 
 ##### 提供转换器
 
-对于不暴露该扩展的库（或当您希望自己控制转换时），请在 `SwaggerDocumentOptions` 中提供一个 `standardSchemaConverter`。它接收原始模式和正在生成的 `schemaType`，并返回转换后的 OpenAPI 模式：
+对于未暴露该扩展的库（或当您希望自己控制转换时），请在 `SwaggerDocumentOptions` 中提供一个 `standardSchemaConverter`。它接收原始模式和正在生成的 `schemaType`，并返回转换后的 OpenAPI 模式：
 
 ```typescript
 standardSchemaConverter?: (
@@ -313,7 +313,7 @@ const documentOptions: SwaggerDocumentOptions = {
 
 ##### 同时支持多个库
 
-因为转换器接收的模式是 `unknown`，所以您可以根据模式的 vendor 进行分支，从而在同一个应用程序中支持多个库。每个 Standard Schema 都在 `~standard.vendor` 暴露其 vendor：
+由于转换器接收的模式是 `unknown`，您可以根据模式的 vendor 进行分支，从而在同一个应用程序中支持多个库。每个 Standard Schema 都会在其 `~standard.vendor` 处暴露其 vendor：
 
 ```typescript title="main.ts"
 import { SwaggerDocumentOptions } from '@nestjs/swagger';
@@ -357,7 +357,7 @@ const documentOptions: SwaggerDocumentOptions = {
 
 > warning **警告** 调用特定于库的转换器之前，务必先按 vendor 缩小范围。将 Valibot 模式传递给 `createSchema()`（反之亦然）会在文档生成时抛出错误，而不是优雅地失败。
 
-> info **提示** 当您的模式执行转换时，`schemaType` 很重要：`input` 形状是客户端发送的，而 `output` 形状是您的处理器在解析后接收到的。Nest 会请求适合正在记录位置的变体，因此请将值直接传递给您的转换器，而不是硬编码一个。
+> info **提示** 当您的模式执行转换时，`schemaType` 很重要：`input` 形状是客户端发送的，而 `output` 形状是您的处理器在解析后接收到的。Nest 会请求适合正在文档化的位置的变体，因此请将值直接传递给您的转换器，而不是硬编码一个。
 
 #### 设置选项
 
@@ -488,7 +488,7 @@ export interface SwaggerCustomOptions {
 
 ```
 
-> info **提示** `ui` 和 `raw` 是独立的选项。禁用 Swagger UI（`ui: false`）不禁用 API 定义（JSON/YAML）。反之，禁用 API 定义（`raw: []`）不禁用 Swagger UI。
+> info **提示** `ui` 和 `raw` 是独立的选项。禁用 Swagger UI (`ui: false`) 不会禁用 API 定义 (JSON/YAML)。反之，禁用 API 定义 (`raw: []`) 不会禁用 Swagger UI。
 >
 > 例如，以下配置禁用了 Swagger UI，但保留了 JSON API 定义可用：
 >
@@ -501,7 +501,7 @@ export interface SwaggerCustomOptions {
 > ```
 
 >
-> 在这种情况下，`http://localhost:3000/api-json` 仍然可访问，但 `http://localhost:3000/api`（Swagger UI）不可访问。
+> 在这种情况下，`http://localhost:3000/api-json` 仍然可访问，但 `http://localhost:3000/api`（Swagger UI）不可用。
 
 #### 示例
 

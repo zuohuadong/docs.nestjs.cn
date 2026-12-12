@@ -120,7 +120,13 @@ The `options` property is specific to the chosen transporter. The <strong>Kafka<
     <td><code>postfixId</code></td>
     <td>Suffix appended to the <code>clientId</code> and <code>groupId</code> values. Defaults to <code>'-server'</code> on the server and <code>'-client'</code> on the client (<code>string</code>)</td>
   </tr>
+  <tr>
+    <td><code>gracePeriod</code></td>
+    <td>Server only. Longest time in milliseconds that closing the server waits, after its consumer has stopped, for the replies still being sent before it disconnects its producer. Set to <code>0</code> to disconnect it at once. Defaults to <code>10000</code> (<code>number</code>)</td>
+  </tr>
 </table>
+
+> info **Hint** The consumer stops only once the event handlers that are running have completed and each request being handled has produced its first reply; `gracePeriod` does not limit that wait. A request handler that returns a stream which never completes then takes the whole `gracePeriod`.
 
 #### Client
 
@@ -546,15 +552,31 @@ export class KafkaMaxRetryExceptionFilter implements ExceptionFilter {
   ): Promise<void> {
     const topic = context.getTopic();
     const message = context.getMessage();
+    // getMessage() returns the message as Nest parsed it: a key, value or
+    // header that reads as JSON is an object there, and kafkajs sends only
+    // strings and Buffers, so turn those back into JSON
+    const toKafka = (value: unknown): string | Buffer | null =>
+      value == null
+        ? null
+        : typeof value === 'string' || Buffer.isBuffer(value)
+          ? value
+          : JSON.stringify(value);
+    const headers = Object.fromEntries(
+      Object.entries(message.headers ?? {}).map(([name, value]) => [
+        name,
+        // A header that is repeated is an array of its values
+        Array.isArray(value) ? value.map(toKafka) : toKafka(value),
+      ]),
+    );
 
     await this.producer.send({
       topic,
       messages: [
         {
-          key: message.key,
-          value: message.value,
+          key: toKafka(message.key),
+          value: toKafka(message.value),
           headers: {
-            ...message.headers,
+            ...headers,
             'retry-count': retryCount.toString(),
           },
         },
