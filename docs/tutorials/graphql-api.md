@@ -1,18 +1,18 @@
 <!-- 此文件从 content/tutorials/graphql-api.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:52:17.427Z -->
+<!-- 生成时间: 2026-12-12T16:53:29.604Z -->
 <!-- 源文件: content/tutorials/graphql-api.md -->
-<!-- 源哈希: ab78fffd5b398629647ab1718d307aea -->
+<!-- 源哈希: e0daf16692490391dc70d437c9a97cd9 -->
 
 ### 在 Node.js 中构建 GraphQL API
 
 使用 NestJS、Apollo 和 PostgreSQL 在 Node.js 和 TypeScript 中构建一个 GraphQL API：批量解析器、登录、错误代码和订阅。
 
-该 API 服务一个博客：用户撰写帖子，将其作为草稿保存直到发布，并互相评论帖子。一个用于此的 GraphQL 服务器启动只需几分钟，但大多数示例就止步于此。本教程关注它们忽略的内容：嵌套字段引起的 N+1 查询、一个被无人注意的草稿泄露、客户端无法区分的错误，以及一个跳过每次 HTTP 请求检查的 WebSocket。
+该 API 服务一个博客：用户撰写帖子，将其作为草稿保存直到发布，并评论彼此的帖子。一个用于此的 GraphQL 服务器启动只需几分钟，但大多数示例就止于此。本教程关注它们忽略的内容：嵌套字段引起的 N+1 查询、一个意外泄露的草稿、客户端无法区分的错误，以及一个跳过每次 HTTP 请求检查的 WebSocket。
 
 到最后，该 API 将：
 
 - 从 TypeScript 类生成其模式（[code first](/graphql/quick-start#代码优先)），由 Apollo Server 在 Node 适配器上提供服务。
-- 通过 [Drizzle](https://docs.nestjs.com/data/drizzle) 在 PostgreSQL 中保存用户、帖子和评论，并使用游标进行帖子分页。
+- 通过 [Drizzle](https://docs.nestjs.com/data/drizzle) 在 PostgreSQL 中存储用户、帖子和评论，并使用游标进行帖子分页。
 - 批量加载嵌套字段，因此 SQL 查询数量不会随着列表的增长而增长。
 - 使用变更（mutation）和 [`@nestjs/authentication`](/security/authentication) 登录用户：访问令牌和轮换的刷新令牌。
 - 仅向其作者显示草稿，通过所有路径，仅向其所有者显示电子邮件地址。
@@ -29,9 +29,9 @@
 | `signUp`, `signIn`, `refreshToken` | [Sign users in with mutations](/tutorials/graphql-api#sign-users-in-with-mutations) |
 | `commentAdded` | [Push new comments with subscriptions](/tutorials/graphql-api#push-new-comments-with-subscriptions) |
 
-> info **提示** 完成的应用在 GitHub 上是 [nestjs/example-graphql-api](https://github.com/nestjs/example-graphql-api)，其中包含其测试和 CI 工作流。
+> info **提示** 完成的应用程序在 GitHub 上是 [nestjs/example-graphql-api](https://github.com/nestjs/example-graphql-api)，其中包含其测试和 CI 工作流。
 
-您需要 Node.js 22.18 或更高版本，它直接运行订阅脚本的 TypeScript 并且内置了 WebSocket 客户端，还需要 Docker 来在本地运行 PostgreSQL。
+您需要 Node.js 22.18 或更高版本，它直接运行订阅脚本的 TypeScript 并且内置了 WebSocket 客户端，以及 Docker 以在本地运行 PostgreSQL。
 
 #### 创建项目
 
@@ -44,7 +44,7 @@ $ cd blog-api
 
 ```
 
-安装 [Node adapter](/techniques/performance#node-adapter) 来替代 Express、GraphQL 包、DataLoader、class-validator 以及用于配置、数据库、登录和速率限制的包：
+在 Express 的位置安装 [Node adapter](/techniques/performance#node-adapter)、GraphQL 包、DataLoader、class-validator 以及配置、数据库、登录和速率限制的包：
 
 ```bash
 $ npm uninstall @nestjs/platform-express @types/express
@@ -53,7 +53,7 @@ $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 
 ```
 
-Apollo driver 也在 Node 适配器上通过 Apollo Server 的 Express 集成提供 GraphQL，其请求和响应具有 Express API：没有 `@as-integrations/express5`，应用程序在启动时会因 `The "@as-integrations/express5" package is missing` 而停止。`@nestjs/graphql` 依赖于已有的 `graphql-ws`；测试和脚本导入了其客户端。
+Apollo driver 也在 Node 适配器上通过 Apollo Server 的 Express 集成提供 GraphQL，其请求和响应具有 Express API：没有 `@as-integrations/express5`，应用程序在启动时会因 `The "@as-integrations/express5" package is missing` 而停止。`@nestjs/graphql` 依赖于已有的 `graphql-ws`；测试和脚本导入其客户端。
 
 删除 `src/main.ts`：[Assemble the application](/tutorials/graphql-api#assemble-the-application) 会写入一个新的。在容器中启动 PostgreSQL：
 
@@ -62,7 +62,7 @@ $ docker run -d --name blog-db -e POSTGRES_PASSWORD=blog -e POSTGRES_DB=blog -p 
 
 ```
 
-在项目根目录中创建一个 `.env` 文件，由 `ConfigModule` 和 `drizzle-kit` 读取：
+在项目根目录中创建一个 `.env` 文件，`ConfigModule` 和 `drizzle-kit` 会读取它：
 
 ```bash
 DATABASE_URL=postgres://postgres:blog@localhost:5432/blog
@@ -225,7 +225,7 @@ export class User {
 
 ```
 
-`email` 是一个属性，但不是一个字段：只有检查谁在提问的字段解析器会检查 [puts it in the schema](/tutorials/graphql-api#batch-nested-fields-with-dataloader)。一个帖子，以及帖子列表的连接，Relay 和大多数客户端分页的形状是：
+`email` 是一个属性，但不是一个字段：只有检查谁在请求的字段解析器才会检查 [puts it in the schema](/tutorials/graphql-api#batch-nested-fields-with-dataloader)。一个帖子，以及帖子列表的连接，Relay 形状和大多数客户端分页的形状是：
 
 ```typescript title="src/posts/post.model.ts"
 import { Field, ID, ObjectType } from '@nestjs/graphql';
@@ -283,7 +283,7 @@ export class PostConnection {
 
 ```
 
-一个评论：
+一条评论：
 
 ```typescript title="src/posts/comment.model.ts"
 import { Field, ID, ObjectType } from '@nestjs/graphql';
@@ -306,7 +306,7 @@ export class Comment {
 
 ```
 
-帖子的作者和评论不是这些类的属性：它们是具有自身解析器的字段，这些解析器以批次加载它们。
+帖子的作者和评论不是这些类的属性：它们是具有自身解析器的字段，这些字段以批量方式加载它们。
 
 ##### 使用 class-validator 验证参数
 
@@ -394,11 +394,11 @@ export class CommentAddedArgs {
 ```
 
 - **可选，永不为 null。** 客户端可以为任何可为空的参数发送 `null`。`@IsOptional()` 也跳过 `null` 的规则，因此 `title: null` 将到达 `NOT NULL` 列并在那里失败，作为一个内部错误。`ifSent` 仅在字段缺失时跳过它们。
-- **每个列表都有最大值**，并且 id 必须是 UUID：PostgreSQL 会拒绝任何其他字符串并带有其自身的错误。
+- **每个列表都有最大值**，并且 id 必须是 UUID：PostgreSQL 会以其自身的错误拒绝任何其他字符串。
 
 #### 读取和写入帖子
 
-读取帖子的每个查询都会增加一个条件，因此草稿是否可见在一个地方决定：
+读取帖子的每个查询都会添加一个条件，因此草稿是否可见在一个地方决定：
 
 ```typescript title="src/posts/visibility.ts"
 import { eq, isNotNull, or, type SQL } from 'drizzle-orm';
@@ -442,7 +442,7 @@ export class GraphQLErrorFilter implements GqlExceptionFilter {
 ```
 
 - **`badUserInput()`** 用 `ValidationPipe` 的默认异常（400）替换了驱动程序报告的 `BAD_REQUEST`，并使用 `extensions.originalError` 中的消息。
-- **`GraphQLErrorFilter`** 是一个 [exception filter](/graphql/guards-interceptors#异常过滤器)。Nest 将任何不是 `HttpException` 的错误记录为意外错误，并附带其堆栈跟踪：如果没有过滤器，每个 `NOT_FOUND` 都会是这种情况。
+- **`GraphQLErrorFilter`** 是一个 [exception filter](/graphql/guards-interceptors#异常过滤器)。Nest 将所有非 `HttpException` 的错误记录为意外错误，并附带其堆栈跟踪：如果没有过滤器，每个 `NOT_FOUND` 都会是这种情况。
 
 服务读取和写入帖子和评论：
 
@@ -566,8 +566,8 @@ function decodeCursor(cursor: string): { publishedAt: Date; id: string } {
 
 ```
 
-- **带游标的列表页面**：最后一个帖子的发布时间和 ID，其中 ID 作为排序中的次要排序依据，以及索引和条件。与偏移量不同，当有人阅读第 1 页时，如果发布了帖子，游标不会移动。它仍然是客户端输入，在到达查询之前会进行检查。
-- **写入是单个语句，作者在 `WHERE` 子句中**。当它不匹配任何内容时，`refuse()` 会找出原因：用户可能看到的帖子是别人的，是 `FORBIDDEN`。其他任何内容，包括另一个用户的草稿，是 `NOT_FOUND`，与不存在的 ID 相同。
+- **带游标的列表页面**：最后一个帖子的发布时间和 ID，其中 ID 作为排序中的次要排序键，以及索引和条件。与偏移量不同，当有人阅读第 1 页时，如果发布了帖子，游标不会移动。它仍然是客户端输入，在到达查询之前进行检查。
+- **写入是单个语句，作者在 `WHERE` 子句中**。当它不匹配任何内容时，`refuse()` 会找出原因：用户可能看到的帖子，但属于其他人，是 `FORBIDDEN`。其他任何内容，包括另一个用户的草稿，是 `NOT_FOUND`，与不存在的 ID 相同。
 
 解析器将 `Post` 的查询、变更和字段映射到服务（参见 [Resolvers](/graphql/resolvers-map) 和 [Mutations](/graphql/mutations)）：
 
@@ -633,13 +633,13 @@ export class PostsResolver {
 
 ```
 
-- **读取对所有人开放**。`@nestjs/authentication` 的全局守卫要求每次操作都有用户，除非另有说明。有了 `optional`，匿名读者可以通过，并且当请求具有有效令牌时，`@CurrentUser()` 仍然获取用户，因此作者可以看到他们的草稿。一个 `@Public()` 操作不进行认证，并且 `@CurrentUser()` 总是存在于那里，是 `null`。
+- **读取对所有人开放**。`@nestjs/authentication` 的全局守卫要求每次操作都有用户，除非另有说明。使用 `optional` 时，匿名读者可以通过，并且当请求具有有效令牌时，`@CurrentUser()` 仍然获取用户，因此作者可以看到他们的草稿。一个 `@Public()` 操作不执行认证，并且 `@CurrentUser()` 总是存在于那里，是 `null`。
 - **变更再次需要用户**，将 `optional` 设置为 `false`：方法选项会合并到类的选项之上。
-- **`author` 和 `comments` 通过 `UsersLoader` 和 `CommentsLoader`**，下一节将介绍。
+- **`author` 和 `comments` 通过 `UsersLoader` 和 `CommentsLoader`**，下一节将介绍这些。
 
-#### 使用 DataLoader 批处理嵌套字段
+#### 使用 DataLoader 进行批处理嵌套字段
 
-查询 50 个帖子及其作者会运行 `author` 解析器 50 次，如果每次都发送自己的查询，请求将发送 51 个：N+1 问题。[DataLoader](https://github.com/graphql/dataloader) 是 GraphQL 项目中的一个小库，本文档未涵盖，它在一个时间片内收集解析器请求的键，并使用一次批处理函数调用加载它们。每个表都有自己的加载器，在其功能文件夹中：新字段会向它读取的表的加载器添加一个方法，而不是向共享类添加。按 ID 查询用户：
+查询 50 个帖子及其作者会运行 `author` 解析器 50 次，如果每次都发送自己的查询，请求将发送 51 个：N+1 问题。[DataLoader](https://github.com/graphql/dataloader) 是 GraphQL 项目中的一个小库，本文档未涵盖，它在一个时间片内收集解析器请求的键，并使用一次批处理函数调用加载它们。每个表都有自己的加载器，位于其功能文件夹中：新字段会向其读取的表的加载器添加方法，而不是向共享类添加。按 ID 查询用户：
 
 ```typescript title="src/users/users.loader.ts"
 import { Injectable, Scope } from '@nestjs/common';
@@ -674,7 +674,7 @@ export class UsersLoader {
 
 ```
 
-- **请求作用域**。Nest 为每次请求创建新实例（参见 [Injection scopes](/fundamentals/provider-scopes)），因此一个请求的批处理永远不会与其他查看者混合，它加载的任何内容都不会在其生命周期结束后保留。作用域向上冒泡：注入加载器的解析器也是请求作用域的。在 GraphQL 中，一个请求是一个操作，一个订阅在运行期间是一个请求，无论其 Socket 携带其他什么。
+- **请求作用域**。Nest 为每次请求创建新实例（参见 [Injection scopes](/fundamentals/provider-scopes)），因此一个请求的批次永远不会与其他查看者的批次混合，它加载的任何内容都不会在其之后存活。作用域向上冒泡：注入加载器的解析器也是请求作用域的。在 GraphQL 中，一个请求是一个操作，只要订阅运行，就是一个请求，无论其 Socket 携带其他什么。
 - **无缓存**。开启 DataLoader 的缓存后，订阅的后续事件将使用其第一个事件加载的行：在作者发布帖子后到达的评论仍然会列出作者发布时的帖子。
 
 每个帖子的第一个评论：`row_number()` 分别为每个帖子的评论编号，而 `LIMIT` 会将所有评论一起计数，并且每个 `first` 都有自己的 DataLoader，因为它改变了查询：
@@ -721,7 +721,7 @@ export class CommentsLoader {
 
 ```
 
-查看者可能看到的每个作者的最新帖子。一个请求有一个查看者，所以键会排除它；一个单例会保留它看到的第一个查看者：
+每个作者可能看到的最新帖子。一个请求有一个查看者，所以键会排除它；一个单例会保留它看到的第一个查看者：
 
 ```typescript title="src/posts/posts.loader.ts"
 import { Injectable, Scope } from '@nestjs/common';
@@ -766,7 +766,7 @@ export class PostsLoader {
 
 ```
 
-`User.posts` 读取帖子，因此其解析器位于 posts 文件夹中：`PostsModule` 导入 `UsersModule` 以实现 `UsersLoader`，并且绝不反之，因此模块之间不相互导入：
+`User.posts` 读取帖子，因此其解析器位于 posts 文件夹中：`PostsModule` 导入 `UsersModule` 以实现 `UsersLoader`，并且绝不反之，因此模块不相互导入：
 
 ```typescript title="src/posts/user-posts.resolver.ts"
 import { Authenticate, CurrentUser } from '@nestjs/authentication';
@@ -815,11 +815,11 @@ export class UsersResolver {
 
 ```
 
-`email` 是一个字段解析器，而不是 [field middleware](/graphql/field-middleware)：中间件只有上下文，其 `req.user` 覆盖 `graphql-ws` 是 Socket 上最后一次认证操作（参见 [GraphQL and WebSockets](/security/authentication#graphql-and-websockets)），而 `@CurrentUser()` 是本次操作。
+`email` 是一个字段解析器，而不是 [field middleware](/graphql/field-middleware)：中间件只有上下文，其 `req.user` 相对于 `graphql-ws` 是 Socket 上最后一次经过认证操作（参见 [GraphQL and WebSockets](/security/authentication#graphql-and-websockets)），而 `@CurrentUser()` 是本次操作。
 
-#### 使用变更签署用户
+#### 使用变更登录用户
 
-注册、登录和刷新工作方式与 [tutorial 1](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) 相同：一个有效期为 15 分钟的访问令牌和一个每次使用都会轮换的刷新令牌。这里它们是变更，并且有三个文件与教程 1 不同：用户有名称，用户类型是 GraphQL 模型，领域是博客的。用户仓储是唯一看到密码哈希的代码：
+注册、登录和刷新工作方式与 [tutorial 1](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) 相同：一个有效期为 15 分钟的访问令牌和一个每次使用都会轮换的刷新令牌。在这里它们是变更，并且三个文件与教程 1 不同：用户有一个名称，用户类型是 GraphQL 模型，领域是博客的。用户仓储是唯一看到密码哈希的代码：
 
 ```typescript title="src/users/users.repository.ts"
 import { Injectable } from '@nestjs/common';
@@ -1003,7 +1003,7 @@ export class AuthPayload {
 
 ```
 
-解析器使用 `TokenService` 发出令牌。重复使用的刷新令牌意味着两个方持有它，因此 `TokenService` 撤销其家族，并抛出 `AuthenticationError`，客户端接收到的是 `UNAUTHENTICATED`（参见 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)）：
+解析器使用 `TokenService` 发出令牌。重复使用的刷新令牌意味着两个方持有它，因此 `TokenService` 撤销其家族，并抛出 `AuthenticationError`，客户端将其作为 `UNAUTHENTICATED` 接收（参见 [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)）：
 
 ```typescript title="src/auth/auth.resolver.ts"
 import { Logger, UnauthorizedException, UseGuards } from '@nestjs/common';
@@ -1076,7 +1076,7 @@ export class AuthModule {}
 
 ##### 速率限制登录
 
-限制在 [tutorial 1's](/tutorials/rest-api-jwt-authentication#rate-limit-sign-in)。`GqlThrottlerGuard` 在 `src/auth/gql-throttler.guard.ts` 中是来自 [GraphQL](/security/rate-limiting#graphql) 的守卫，仅应用于 `AuthResolver`，因为有了 `fieldResolverEnhancers`，全局守卫会计算每个解析的字段。它还覆盖了 `throwThrottlingException()` 以抛出带有代码 `TOO_MANY_REQUESTS` 和 `retryAfter` 的 `GraphQLError`，即阻塞解除前的秒数（`timeToBlockExpire`）：429 会作为 `INTERNAL_SERVER_ERROR` 到达客户端。该应用自己的是 `account` 跟踪器，它由 `AppModule` 配置，并且它从变更的参数中读取电子邮件，而不是请求体，并使用用户仓储的 `normalize()` 进行标准化。同一文件导出了它：
+限制是 [tutorial 1's](/tutorials/rest-api-jwt-authentication#rate-limit-sign-in)。`GqlThrottlerGuard` 在 `src/auth/gql-throttler.guard.ts` 中是来自 [GraphQL](/security/rate-limiting#graphql) 的守卫，仅应用于 `AuthResolver`，因为使用 `fieldResolverEnhancers` 时，全局守卫会计算每个解析的字段。它还覆盖了 `throwThrottlingException()` 以抛出带有代码 `TOO_MANY_REQUESTS` 和 `retryAfter` 的 `GraphQLError`，即阻塞解除前的秒数（`timeToBlockExpire`）：429 会作为 `INTERNAL_SERVER_ERROR` 到达客户端。该应用自己的是 `account` 跟踪器，它由 `AppModule` 配置，并且它从变更的参数而不是请求体读取电子邮件，并使用用户仓储的 `normalize()` 进行标准化。同一文件导出了它：
 
 ```typescript title="src/auth/gql-throttler.guard.ts"
 // ...
@@ -1166,10 +1166,10 @@ export class GraphqlConfig implements GqlOptionsFactory<ApolloDriverConfig> {
 ```
 
 - **`context` 是一个函数**，因为 [GraphQL and WebSockets](/security/authentication#graphql-and-websockets) 要求：守卫读取上下文的 `req` 头部。
-- **`fieldResolverEnhancers`** 使 Nest 在字段解析器上也运行守卫、拦截器和过滤器（参见 [Execute enhancers at the field resolver level](/graphql/guards-interceptors#在字段解析器级别执行增强器)）。守卫为它们提供 `@CurrentUser()`。过滤器记录它们抛出的内容：如果没有它们，`Post.author` 中的错误会直接到达客户端，而日志中没有相应的行。
+- **`fieldResolverEnhancers`** 使 Nest 在字段解析器上也运行守卫、拦截器和过滤器（参见 [Execute enhancers at the field resolver level](/graphql/guards-interceptors#在字段解析器级别执行增强器)）。守卫为它们提供 `@CurrentUser()`。过滤器记录它们抛出的内容：没有它们，`Post.author` 中的错误会直接到达客户端，而日志中没有相关行。
 - **`formatError` 在生产环境中隐藏意外错误。** Apollo Server 在那里省略了堆栈跟踪，但保留了消息，例如数据库错误中命名的主机。
-- **Socket 在打开时进行一次认证。** 浏览器不能在 WebSocket 上设置头部，因此客户端将令牌发送在 `connectionParams` 中。`authenticateSocket()` 将其复制到升级请求中，并使用 `WsAuthenticator` 进行检查，该检查运行守卫的提供者。`false` 在任何操作之前使用 4403 关闭 Socket。
-- **Socket 仅用于订阅。** `graphql-ws` 在 Apollo Server 外部执行接收到的内容，因此 Apollo Server 的插件永远看不到它，并且它像订阅一样容易运行查询或变更。自 `@nestjs/apollo` 14.2.2 以来，Apollo 驱动程序将 `introspection` 设置应用于 Socket；在此之前，即使在生产环境中，内省查询也会通过 Socket 获取模式。`checkSocketOperation()` 拒绝所有内容，只允许订阅，因此发送查询或变更的唯一方式是通过 HTTP，并经过 Apollo Server 的检查。
+- **Socket 在打开时进行一次认证。** 浏览器不能在 WebSocket 上设置头部，因此客户端将令牌发送在 `connectionParams` 中。`authenticateSocket()` 将其复制到升级请求中，并使用 `WsAuthenticator` 进行检查，该检查运行守卫的提供者。在任何操作之前，`false` 会用 4403 关闭 socket。
+- **Socket 仅提供订阅服务。** `graphql-ws` 在 Apollo Server 外部自行执行接收到的内容，因此 Apollo Server 的插件永远看不到它，并且它像处理订阅一样容易地运行查询或变更。自 `@nestjs/apollo` 14.2.2 以来，Apollo 驱动程序将 `introspection` 设置应用于 socket；在此之前，即使在生产环境中，内省查询也会通过 socket 获取模式。`checkSocketOperation()` 拒绝所有内容，只允许订阅，因此发送查询或变更的唯一方式是通过 HTTP，并经过 Apollo Server 的检查。
 
 #### 使用订阅推送新评论
 
@@ -1225,11 +1225,11 @@ export class CommentsResolver {
 
 ```
 
-- **每次操作认证。** 守卫针对订阅运行，使用 Socket 打开时的令牌。
+- **每次操作认证。** 守卫会为订阅运行，使用 socket 打开时的令牌。
 - **别人的草稿是 `NOT_FOUND`。** 草稿不包含评论，但任何其他答案都会告诉客户端草稿存在。
-- **每篇帖子一个主题**，而不是一个主题和 [`filter`](/graphql/subscriptions#filtering-subscriptions)，后者将针对每篇帖子上的每个评论的每个订阅者运行。
+- **每篇帖子一个主题**，而不是一个主题和一个 [`filter`](/graphql/subscriptions#filtering-subscriptions)，后者将为每篇帖子上的每个评论的每个订阅者运行。
 
-posts 模块提供了四个解析器、服务、两个加载器和 `PubSub`：
+帖子模块提供了四个解析器、服务、两个加载器和 `PubSub`：
 
 ```typescript title="src/posts/posts.module.ts"
 import { Module } from '@nestjs/common';
@@ -1346,10 +1346,10 @@ export class AppModule {}
 ```
 
 - **`ObserveModule` 在 `imports` 中最先出现**，因为 [SDK's quick start](/observability/sdk#quick-start) 这样做：模块按相反顺序关闭，因此它最后停止，并发送其他模块记录的内容（参见 [Shutdown](/observability/sdk#shutdown)）。`createObserveModule()` 使用 `ObserveInstrument` 返回它，而 `main.ts` 将其传递给 Nest。
-- **键值对在链接项目之前是空的。** 没有它，SDK 不发送任何内容，并在启动时报告这一点。`npx @nestjs/observe link` 将 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET` 写入 `.env`，并将 `--env-file .env` 添加到 `start` 脚本中，因此在导入 `AppModule` 时它们在环境中，此时 SDK 读取它们（参见 [Linking from the terminal](/observability/sdk#linking-from-the-terminal)）。
+- **密钥对在链接项目之前是空的。** 没有它，SDK 不发送任何内容，并在启动时报告此情况。`npx @nestjs/observe link` 将 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET` 写入 `.env`，并将 `--env-file .env` 添加到 `start` 脚本中，因此在导入 `AppModule` 时它们已在环境中，此时 SDK 读取它们（参见 [Linking from the terminal](/observability/sdk#linking-from-the-terminal)）。
 - **`transform: true`** 使参数实例为其类的实例，这是 class-validator 所需要的。管道和过滤器是 `AppModule` 的提供者，因此测试也会获得它们。
 
-`main.ts` 在 Node 适配器上创建应用程序，并将选项，其中包含 `instrument`，作为第三个参数：
+`main.ts` 在 Node 适配器上创建应用程序，并将选项（包括 `instrument`）作为第三个参数：
 
 ```typescript title="src/main.ts"
 import { ConsoleLogger } from '@nestjs/common';
@@ -1384,11 +1384,11 @@ await app.listen(config.get('PORT', { infer: true }));
 
 ```
 
-生产环境中的日志是 JSON 格式，密码和令牌被屏蔽（参见 [JSON logging](/application/logger#json-logging)）。安全策略在生产环境之外对 GraphiQL 进行了放宽，GraphiQL 从 `unpkg.com` 加载其脚本（参见 [Swagger UI and GraphQL IDEs](/security/helmet#swagger-ui-and-graphql-ides)）。CORS 仅允许 `CORS_ORIGINS`（参见 [Default allowed origins](/security/cors#default-allowed-origins)）。
+生产环境中的日志是 JSON 格式，密码和令牌被屏蔽（参见 [JSON logging](/application/logger#json-logging)）。GraphiQL 在生产环境之外放松了安全策略，它从 `unpkg.com` 加载其脚本（参见 [Swagger UI and GraphQL IDEs](/security/helmet#swagger-ui-and-graphql-ides)）。CORS 仅允许 `CORS_ORIGINS`（参见 [Default allowed origins](/security/cors#default-allowed-origins)）。
 
 #### 播种数据库
 
-一个脚本为博客提供了两个用户、十二篇已发布帖子、每篇一个草稿和评论：
+一个脚本为博客提供了两个用户、十二篇已发布帖子、每人一个草稿和评论：
 
 ```typescript title="src/database/seed.ts"
 import { PasswordHasher } from '@nestjs/authentication';
@@ -1438,7 +1438,7 @@ await db.$client.end();
 
 ```
 
-向 `package.json` 添加一个脚本：
+将脚本添加到 `package.json`：
 
 ```json
 "db:seed": "node --env-file-if-exists=.env dist/database/seed.js"
@@ -1464,7 +1464,7 @@ $ npm run start
 
 ```
 
-在开发环境中，GraphiQL 在 `http://localhost:3000/graphql`，即 API 的自有 URL：在其头部编辑器中添加一个 `Authorization` 头部，以用户身份运行操作。使用 curl，以 Ada 和 Bob 登录，并保留它们的访问令牌：
+在开发环境中，GraphiQL 位于 `http://localhost:3000/graphql`，即 API 的自有 URL：在其头部编辑器中添加一个 `Authorization` 头部以作为用户运行操作。使用 curl，以 Ada 和 Bob 登录，并保留它们的访问令牌：
 
 ```bash
 $ curl localhost:3000/graphql --json '{"query":"mutation ($input: SignInInput!) { signIn(input: $input) { accessToken refreshToken expiresIn } }","variables":{"input":{"email":"ada@example.com","password":"correct horse battery"}}}'
@@ -1474,7 +1474,7 @@ $ BOB=eyJhbGciOiJIUzI1NiIs... # the same, with bob@example.com
 
 ```
 
-已发布帖子的第一页，然后是下一页，该页从 `endCursor` 之后开始：
+已发布帖子的第一页，然后是下一页，它从 `endCursor` 之后开始：
 
 ```bash
 $ curl localhost:3000/graphql --json '{"query":"{ posts(first: 2) { edges { node { title author { name email } comments(first: 1) { body } } } pageInfo { hasNextPage endCursor } } }"}'
@@ -1484,7 +1484,7 @@ $ curl localhost:3000/graphql --json '{"query":"query ($after: String) { posts(f
 
 ```
 
-Ada 的列表以她的草稿开始。Bob 为它获得 `null`，因为该 ID 不存在：
+Ada 的列表以她的草稿开始。Bob 收到关于它的 `null`，因为不存在该 id：
 
 ```bash
 $ curl localhost:3000/graphql -H "Authorization: Bearer $ADA" --json '{"query":"{ me { posts(first: 2) { id title publishedAt } } }"}'
@@ -1504,7 +1504,7 @@ $ curl localhost:3000/graphql -H "Authorization: Bearer $ADA" --json '{"query":"
 
 ```
 
-一个简短的脚本监控帖子的评论，使用提供的令牌：
+一个简短的脚本监控某篇帖子的评论，使用提供的令牌：
 
 ```typescript title="scripts/watch-comments.ts"
 // Prints the comments added to a post as they arrive: node scripts/watch-comments.ts <postId> <accessToken>
@@ -1534,7 +1534,7 @@ try {
 
 ```
 
-在第二个终端中运行它，使用 Ada 的 `Post 11` ID 和 Bob 的令牌，并在第一个终端中以 Ada 的身份添加评论。脚本打印它，如果令牌错误，服务器会在任何订阅之前关闭 Socket：
+在第二个终端中运行它，使用 Ada 的 `Post 11` id 和 Bob 的令牌，并在第一个终端中以 Ada 的身份添加评论。脚本打印它，如果令牌错误，服务器会在任何订阅之前关闭 socket：
 
 ```bash
 $ node scripts/watch-comments.ts 75603db4-1f2e-4506-95c7-07372f467b37 $BOB
@@ -1554,7 +1554,7 @@ $ curl localhost:3000/graphql -H "Authorization: Bearer $ADA" --json '{"query":"
 
 #### 测试
 
-测试在 PostgreSQL 测试数据库上启动真实的 `AppModule`，该数据库使用一个计算其发送的 SQL 语句的连接，并使用更便宜的 scrypt 成本。大多数发送操作使用 `app.inject()`，这是 Node 适配器提供的；WebSocket 测试监听一个端口：
+测试在 PostgreSQL 测试数据库上启动真实的 `AppModule`，该数据库使用一个计算其发送 SQL 语句的连接，并使用更便宜的 scrypt 成本。大多数发送操作使用 `app.inject()`，这是 Node 适配器提供的；WebSocket 测试监听一个端口：
 
 ```typescript title="test/test-app.ts"
 import { fileURLToPath } from 'node:url';
@@ -1763,12 +1763,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Blog API (e2e)', () => {
 
 ```
 
-Vite 将 `graphql` 解析为其 ES 模块构建，而 Node.js 为 `@nestjs/graphql` 和 Apollo Server 提供 CommonJS 构建：两个副本，并且 `graphql-ws` 以 "Cannot use GraphQLSchema ... from another module or realm" 失败。别名也为测试代码提供了 CommonJS 构建。完整的三个测试包括：一个在所有路径上隐藏的草稿、一个随着帖子增长而保持不变的 SQL 计数，以及一个没有有效令牌的 WebSocket 被拒绝：
+Vite 将 `graphql` 解析为其 ES 模块构建，而 Node.js 为 `@nestjs/graphql` 和 Apollo Server 提供 CommonJS 构建：两个副本，并且 `graphql-ws` 以 "Cannot use GraphQLSchema ... from another module or realm" 失败。别名也为测试代码提供了 CommonJS 构建。三个完整测试：一个在所有路径上隐藏的草稿、一个随着帖子增长而保持不变的 SQL 计数，以及一个没有有效令牌的 WebSocket 被拒绝：
 
-[example repository](https://github.com/nestjs/example-graphql-api) 中的另外三个文件证明了其他保证：
+[example repository](https://github.com/nestjs/example-graphql-api) 中的另外三个文件，与应用程序的其余部分一起，证明了其他保证：
 
-- `test/errors.e2e-spec.ts`：一个匿名变更是 `UNAUTHENTICATED`，非作者的更新是 `FORBIDDEN`，电子邮件只到达其所有者，无效参数是 `BAD_USER_INPUT` 带有可读消息，并且重复使用的刷新令牌被拒绝，以及其后续操作。
-- `test/subscriptions.e2e-spec.ts`：一个订阅者收到其帖子的评论而不是其他人的评论，另一个用户的草稿是 `NOT_FOUND`，并且 socket 拒绝了内省和变更。
+- `test/errors.e2e-spec.ts`：一个匿名变更是 `UNAUTHENTICATED`，非作者的更新是 `FORBIDDEN`，电子邮件只到达其所有者，无效参数是 `BAD_USER_INPUT` 带有可读消息，并且重复使用的刷新令牌被拒绝，以及其后继者。
+- `test/subscriptions.e2e-spec.ts`：一个订阅者获得其帖子的评论而没有其他人的评论，另一个用户的草稿是 `NOT_FOUND`，并且 socket 拒绝了内省和变更。
 - `test/production.e2e-spec.ts`：在导入 `AppModule` 之前将 `NODE_ENV` 设置为 `production`，意外错误被掩盖，而故意抛出的错误保留了其消息而没有堆栈跟踪。
 
 向 `package.json` 添加一个脚本：
@@ -1789,24 +1789,24 @@ $ TEST_DATABASE_URL=postgres://postgres:blog@localhost:5432/blog_test npm run te
 
 ```
 
-没有受保护的代码，每个测试都会失败。如果没有三个加载器中的 DataLoader，SQL 计数会随着帖子的增加而增长。如果没有 `onConnect`，一个没有令牌的 socket 就会打开。如果没有 `onSubscribe`，一个内省查询和一个变更会在 socket 上运行。
+没有受保护的代码，每个测试都会失败。没有在任何三个加载器中使用 DataLoader，SQL 计数会随着帖子的增长而增长。没有 `onConnect`，一个没有令牌的 socket 会打开。没有 `onSubscribe`，一个内省查询和一个变更会在 socket 上运行。
 
 #### 生产检查清单
 
 - **将 `NODE_ENV` 设置为 `production`。** 认证模块随后在没有刷新令牌存储的情况下拒绝启动，并且：
-  - 内省被拒绝，通过 Apollo Server 的 HTTP 方式（`GRAPHQL_VALIDATION_FAILED`），以及通过仅提供订阅的 socket 方式。
-  - `/graphql` 不提供 GraphiQL，并且 Apollo Server 的 CSRF 防护对来自另一个网站页面的请求（例如 `text/plain` 帖子）的预检请求不发送 400 响应。
+  - 内省被拒绝，通过 Apollo Server 的 HTTP 方式（带有 `GRAPHQL_VALIDATION_FAILED`），以及通过仅提供订阅的 socket。
+  - `/graphql` 不提供 GraphiQL，并且 Apollo Server 的 CSRF 防护对来自另一个站点页面的请求（如 `text/plain` 帖子）的预检请求不发送 400 响应。
   - 错误不携带堆栈跟踪，并且 `formatError` 用 `Internal server error` 替换了意外错误的消息。
-- **将 `JWT_SECRET` 保存在平台的密钥存储中**，在运行时注入，并在新版本启动之前作为发布步骤运行 `drizzle-kit migrate`。
-- **在运行第二个实例之前替换内存中的 `PubSub`**：在一个实例上添加的评论永远不会到达连接到另一个实例的订阅者。使用由 Redis 或其他代理支持的（参见 [`PubSub` implementations](https://github.com/apollographql/graphql-subscriptions#pubsub-implementations)），为节流器提供共享的 [storage](/security/rate-limiting#存储)，并确保负载均衡器在 `/graphql` 上转发 WebSocket 升级。
+- **将 `JWT_SECRET` 保存在您平台的密钥存储中**，在运行时注入，并在新版本启动之前作为发布步骤运行 `drizzle-kit migrate`。
+- **在运行第二个实例之前替换内存中的 `PubSub`**：在一个实例上添加的评论永远不会到达连接到另一个实例的订阅者。使用由 Redis 或其他代理支持的后端（参见 [`PubSub` implementations](https://github.com/apollographql/graphql-subscriptions#pubsub-implementations)），为节流器提供共享的 [storage](/security/rate-limiting#存储)，并确保负载均衡器在 `/graphql` 上转发 WebSocket 升级。
 - **在负载均衡器后，将 `trustProxy` 传递给 `NodeAdapter`**（参见 [Node adapter options](/techniques/performance#node-adapter-options)），以便节流器能看到客户端的地址。
 - **将 `CORS_ORIGINS` 设置为您的 Web 应用程序的源**，如果没有浏览器调用 API，则留空。
-- **使用平台的日志驱动从 stdout 收集 JSON 日志**。
-- **为生产环境提供自己的 Observe 密钥对**，从项目的 **API Keys** 页面获取，作为平台环境中的 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET`：`start:prod` 不加载 `.env`。然后 [NestJS Observe](/observability/overview) 显示按操作细分的 GraphQL 请求（参见 [Telemetry views](/observability/dashboard#telemetry-views)），记录每个解析器，并捕获从其中传播出的错误（参见 [Error monitoring](https://docs.nestjs.com/observability/error-monitoring)）。它需要 `@nestjs/graphql` 13.4.4 或更高版本，并且其 `graphql` 选项标签可以忽略或命名操作的用户（参见 [Shaping what is recorded](/observability/sdk#shaping-what-is-recorded)）。
+- **使用您平台的日志驱动从 stdout 收集 JSON 日志**。
+- **为生产环境提供自己的 Observe 密钥对**，来自项目的 **API Keys** 页面，作为平台环境中的 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET`：`start:prod` 不加载 `.env`。然后 [NestJS Observe](/observability/overview) 显示按操作细分的 GraphQL 请求（参见 [Telemetry views](/observability/dashboard#telemetry-views)），记录每个解析器，并捕获从其中传播出的错误（参见 [Error monitoring](https://docs.nestjs.com/observability/error-monitoring)）。它需要 `@nestjs/graphql` 13.4.4 或更高版本，并且其 `graphql` 选项标签可以忽略或命名操作的用户（参见 [Shaping what is recorded](/observability/sdk#shaping-what-is-recorded)）。
 
 #### 后续步骤
 
-- 决定用户可以根据权限而不是所有权执行什么操作：[Authorization](/security/authorization)。
+- 根据权限而非所有权决定每个用户可以做什么：[Authorization](/security/authorization)。
 - 在服务之间拆分模式：[Federation](/graphql/federation)。
 - 让构建从 TypeScript 类型中添加 `@Field()` 元数据：[CLI plugin](/graphql/cli-plugin)。
 - 使用 REST 构建相同类型的 API：[Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication)。
