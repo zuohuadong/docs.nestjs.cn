@@ -1,11 +1,11 @@
 <!-- 此文件从 content/microservices/redis.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:18:02.652Z -->
+<!-- 生成时间: 2026-12-17T08:17:46.754Z -->
 <!-- 源文件: content/microservices/redis.md -->
-<!-- 源哈希: eefa37abf27ee4c06ebbf2807b1ba27c -->
+<!-- 源哈希: 94ad6d93942ea9aa22c6f76b389e71e0 -->
 
 ### Redis
 
-[Redis](https://redis.io/) 传输器实现了发布/订阅消息范式，并使用了 Redis 的 [Pub/Sub](https://redis.io/topics/pubsub) 功能。发布的消息被分类到通道中，发布者不知道哪些订阅者（如果有）会接收到它们。每个微服务可以订阅任意数量的通道，单个消息可以被多个订阅者接收。通过通道交换的消息是**即发即忘**的：如果发布了消息但没有订阅者感兴趣，该消息将被移除且无法恢复。因此，不保证至少有一个服务处理了消息或事件。
+[Redis](https://redis.io/) 传输器实现了发布/订阅消息范式，并使用了 Redis 的 [Pub/Sub](https://redis.io/topics/pubsub) 功能。发布的消息被分类到不同的通道中，发布者不知道哪些订阅者（如果有）会接收到它们。每个微服务可以订阅任意数量的通道，单个消息可以被多个订阅者接收。通过通道交换的消息是**即发即忘**的：如果发布了消息但没有订阅者感兴趣，该消息将被移除且无法恢复。因此，没有保证至少有一个服务会处理该消息或事件。
 
 <figure><img class="illustrative-image" src="/assets/Redis_1.png" /></figure>
 
@@ -62,27 +62,35 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
   </tr>
   <tr>
     <td><code>maxWildcardChannelLength</code></td>
-    <td>在使用 <code>wildcards</code> 时，由通配符模式匹配的通道的最大长度（字符数）。更长通道上的请求不会被响应，并且会记录错误。非数字的值，例如 <code>NaN</code>（由 <code>Number()</code> 对未设置的环境变量产生的），将使用默认值。设置为 <code>0</code> 可禁用（默认为 <code>1024</code>）</td>
+    <td>在使用 <code>wildcards</code> 时，由通配符模式匹配的通道的最大长度（字符数）。对于更长的通道的请求不会被响应，并且会记录错误。如果值不是数字，例如 <code>NaN</code>（由 <code>Number()</code> 对未设置的环境变量产生的），则使用默认值。设置为 <code>0</code> 可禁用（默认为 <code>1024</code>）</td>
+  </tr>
+  <tr>
+    <td><code>maxMessageSize</code></td>
+    <td>消息的最大大小（字符数）（对于具有 <code>returnBuffers</code> 的客户端，以字节为单位）。服务器会记录并跳过较大的消息，客户端会丢弃较大的响应，因此请求仅在超时时失败。设置为 <code>Infinity</code> 可解除限制。需要 NestJS v12.7 或更高版本（默认为 <code>16777216</code>，即 16 MiB）</td>
   </tr>
   <tr>
     <td><code>gracefulShutdown</code></td>
-    <td>启用优雅关闭。启用时，服务器首先取消订阅其通道，然后等待正在处理的请求和事件后再关闭连接（默认为 <code>false</code>）</td>
+    <td>启用优雅关闭。启用时，服务器首先从其通道中取消订阅，然后等待正在处理的请求和事件后再关闭连接（默认为 <code>false</code>）</td>
   </tr>
   <tr>
     <td><code>gracePeriod</code></td>
-    <td>启用 <code>gracefulShutdown</code> 时，等待正在处理的请求和事件的最长时间（毫秒）（默认为 <code>10000</code>）</td>
+    <td>当启用 <code>gracefulShutdown</code> 时，等待正在处理的请求和事件的最长时间（毫秒）（默认为 <code>10000</code>）</td>
+  </tr>
+  <tr>
+    <td><code>returnBuffers</code></td>
+    <td>仅客户端。监听 ioredis 的 <code>messageBuffer</code> 事件而不是 <code>message</code>，因此非 JSON 响应作为原始 <code>Buffer</code> 实例到达反序列化器（参见 <a href="/microservices/redis#binary-responses">二进制响应</a>；默认为 <code>false</code>）</td>
   </tr>
 </table>
 
 该传输器还支持官方 [ioredis](https://redis.github.io/ioredis/index.html#RedisOptions) 客户端的所有属性。
 
-> info **提示** 返回一个永不完成的流的处理程序仍然正在被处理，因此关闭服务器将导致整个 `gracePeriod` 失败。
+> info **提示** 返回一个永不完成的流的处理程序仍然正在处理，因此关闭服务器会耗尽整个 `gracePeriod`。
 
 #### 客户端
 
-与其他微服务传输器一样，您有 <a href="/microservices/basics#client-producer-class"> 几种 </a> 选项来创建 Redis `ClientProxy` 实例。
+与其他微服务传输器一样，您有 <a href="/microservices/basics#client-producer-class">几种选项</a>来创建 Redis `ClientProxy` 实例。
 
-创建实例的一种方法是使用 `ClientsModule`。导入它并使用其 `register()` 方法，传入一个选项对象，该对象具有上述相同的属性用于 `createMicroservice()` 方法，外加一个 `name` 属性作为注入令牌。有关 `ClientsModule` 的更多信息，请参阅概述中的 <a href="/microservices/basics#client-producer-class"> 客户端部分</a>。
+创建实例的一种方法是使用 `ClientsModule`。导入它并使用其 `register()` 方法，传入一个选项对象，该对象具有上面显示的与 `createMicroservice()` 方法相同的属性，外加一个 `name` 属性用作注入令牌。有关 `ClientsModule` 的更多信息，请参阅概述的 <a href="/microservices/basics#client-producer-class">客户端部分</a>。
 
 ```typescript
 @Module({
@@ -103,11 +111,43 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
 
 ```
 
-您也可以使用 `ClientProxyFactory` 或 `@Client()` 装饰器创建客户端。两者都在概述的 <a href="/microservices/basics#client-producer-class"> 客户端部分</a> 中进行了描述。
+您也可以使用 `ClientProxyFactory` 或 `@Client()` 装饰器创建客户端。两者都在概述的 <a href="/microservices/basics#client-producer-class">客户端部分</a>中描述。
+
+#### 二进制响应
+
+要在 Redis 客户端上接收非 JSON 二进制响应而不进行 UTF-8 解码，请设置 `returnBuffers: true` 并提供一个自定义 `deserializer`，该自定义函数将每个 `Buffer` 解码为具有匹配数据包的 `IncomingResponse`。下面的示例假设响应者在 `<pattern>.reply` 通道上发布 `<id>:<payload>`：
+
+```typescript
+import { Deserializer, IncomingResponse } from '@nestjs/microservices';
+
+class BinaryDeserializer implements Deserializer<
+  Buffer | IncomingResponse,
+  IncomingResponse
+> {
+  deserialize(value: Buffer | IncomingResponse): IncomingResponse {
+    if (!Buffer.isBuffer(value)) {
+      return value;
+    }
+    const separatorIndex = value.indexOf(':');
+    if (separatorIndex === -1) {
+      throw new Error('Invalid binary reply frame');
+    }
+    return {
+      id: value.subarray(0, separatorIndex).toString(),
+      isDisposed: true, // marks the single reply as complete
+      err: null,
+      response: value.subarray(separatorIndex + 1),
+    };
+  }
+}
+
+```
+
+在客户端的 `options` 中传入 `returnBuffers: true` 和 `deserializer: new BinaryDeserializer()`。客户端在调用 `deserialize()` 之前仍会尝试对每个响应执行 `JSON.parse()`，因此有效的 JSON 响应作为解析后的对象到达，而非 JSON 有效载荷作为原始 `Buffer` 实例到达。如果没有自定义 `deserializer`，非 JSON 缓冲区无法与待处理的 `send()` 调用匹配。
 
 #### 上下文
 
-在更复杂的场景中，您可能需要有关传入请求的附加信息。使用 Redis 传输器，您可以访问 `RedisContext` 对象。
+在更复杂的场景中，您可能需要有关传入 `RedisContext` 的附加信息。使用 Redis 传输器时，您可以访问 `RedisContext` 对象。
 
 ```typescript
 @MessagePattern('notifications')
@@ -117,7 +157,7 @@ getNotifications(@Payload() data: number[], @Ctx() context: RedisContext) {
 
 ```
 
-> info **提示** `@Payload()`、`@Ctx()` 和 `RedisContext` 是从 `@nestjs/microservices` 包导入的。
+> info **提示** `@Payload()`、`@Ctx()` 和 `RedisContext` 从 `@nestjs/microservices` 包导入。
 
 #### 通配符
 
@@ -134,7 +174,7 @@ const app = await NestFactory.createMicroservice(AppModule, {
 
 ```
 
-在创建客户端实例时也传入 `wildcards` 选项。
+创建客户端实例时，也传入 `wildcards` 选项。
 
 启用此选项后，您可以在消息和事件模式中使用通配符。例如，要订阅所有以 `notifications.` 开头的通道，请使用以下模式：
 
@@ -154,9 +194,9 @@ this.client.status.subscribe((status: RedisStatus) => {
 
 ```
 
-> info **提示** `RedisStatus` 类型是从 `@nestjs/microservices` 包导入的。
+> info **提示** `RedisStatus` 类型从 `@nestjs/microservices` 包导入。
 
-类似地，您可以订阅服务器的 `status` 流以接收有关服务器状态的通知。
+类似地，您可以订阅服务器的 `status` 流，以接收有关服务器状态的通知。
 
 ```typescript
 const server = app.connectMicroservice<MicroserviceOptions>(...);
@@ -168,7 +208,7 @@ server.status.subscribe((status: RedisStatus) => {
 
 #### 监听 Redis 事件
 
-在某些情况下，您可能希望监听微服务发出的内部事件。例如，您可以通过监听 `error` 事件，在发生错误时触发额外的操作。为此，请使用 `on()` 方法。由于 Redis 传输器使用两个连接（参见 [underlying driver access](#underlying-driver-access)），回调函数将接收发出事件的连接（`'pub'` 或 `'sub'`）作为第一个参数：
+在某些情况下，您可能希望监听微服务发出的内部事件。例如，您可以监听 `error` 事件，以便在发生错误时触发附加操作。为此，请使用 `on()` 方法。由于 Redis 传输器使用两个连接（参见 [underlying driver access](#underlying-driver-access)），回调函数将接收发出事件的连接（`'pub'` 或 `'sub'`）作为第一个参数：
 
 ```typescript
 this.client.on('error', (client, err) => {
@@ -177,7 +217,7 @@ this.client.on('error', (client, err) => {
 
 ```
 
-同样，您也可以监听服务器的内部事件：
+类似地，您可以监听服务器的内部事件：
 
 ```typescript
 server.on<RedisEvents>('error', (client, err) => {
@@ -186,13 +226,13 @@ server.on<RedisEvents>('error', (client, err) => {
 
 ```
 
-> info **提示** `RedisEvents` 类型是从 `@nestjs/microservices` 包导入的。
+> info **提示** `RedisEvents` 类型从 `@nestjs/microservices` 包导入。
 
-从 NestJS v12.1 开始，使用客户端的 `on()` 方法注册的监听器会一直保持注册状态，直到您调用 `close()`，因此它们也会附加到客户端在连接结束后（一旦所有配置的 `retryAttempts` 都耗尽）下一次 `send()` 或 `emit()` 调用时创建的新 `pub` 和 `sub` 连接上。注册不会去重，因此请只注册一次每个监听器，而不是从其回调中或每次重新连接后再次注册。
+从 NestJS v12.1 开始，使用客户端的 `on()` 方法注册的监听器会一直保持注册状态，直到您调用 `close()`，因此它们也会附加到客户端在连接结束后的下一次 `send()` 或 `emit()` 调用中创建的新 `pub` 和 `sub` 连接上（一旦耗尽任何配置的 `retryAttempts`）。注册不会去重，因此请只注册一次每个监听器，而不是从其回调中或每次重新连接后再次注册。
 
 #### 底层驱动访问
 
-对于更高级的用例，您可能需要访问底层驱动实例，例如手动关闭连接或使用特定于驱动的方法。然而，在大多数情况下，您**不应该**直接访问驱动。
+对于更高级的用例，您可能需要访问底层驱动实例，例如手动关闭连接或使用驱动特定的方法。然而，在大多数情况下，您**不应该**直接访问驱动。
 
 为此，请使用 `unwrap()` 方法，它返回底层驱动实例。泛型类型参数指定了您期望的驱动实例类型。
 
@@ -202,7 +242,7 @@ const [pub, sub] =
 
 ```
 
-同样，您也可以访问服务器的底层驱动实例：
+类似地，您可以访问服务器的底层驱动实例：
 
 ```typescript
 const [pub, sub] =
@@ -210,4 +250,4 @@ const [pub, sub] =
 
 ```
 
-与其他传输器不同，Redis 传输器返回一个包含两个 `ioredis` 实例的元组：第一个实例发布消息，第二个实例订阅消息。
+与其他传输器不同，Redis 传输器返回一个包含两个 `ioredis` 实例的元组：第一个负责发布消息，第二个负责订阅消息。
