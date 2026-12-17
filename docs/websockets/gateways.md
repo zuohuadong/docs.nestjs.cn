@@ -1,15 +1,15 @@
 <!-- 此文件从 content/websockets/gateways.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:13:17.999Z -->
+<!-- 生成时间: 2026-12-17T08:17:02.039Z -->
 <!-- 源文件: content/websockets/gateways.md -->
-<!-- 源哈希: fb2a998bb8a2851e22699db6552df7fe -->
+<!-- 源哈希: 7d8c34b210375bf24a5ea136f1fb73a9 -->
 
 ### 网关
 
 文档其他部分讨论的大多数概念，例如依赖注入、装饰器、异常过滤器、管道、守卫和拦截器，同样适用于网关。在可能的情况下，Nest 会抽象实现细节，使得相同的组件可以在基于 HTTP 的平台、WebSocket 和微服务之间运行。本节涵盖了 Nest 中特定于 WebSocket 的方面。
 
-> info **提示** 要实现带有认证套接字、房间和消息历史记录的完整聊天后端，请遵循 [Build a real-time chat backend in Node.js](/tutorials/realtime-chat)。
+> info **提示** 要实现带有认证套接字、房间和消息历史的完整聊天后端，请遵循 [Build a real-time chat backend in Node.js](/tutorials/realtime-chat)。
 
-在 Nest 中，网关是一个用 `@WebSocketGateway()` 装饰器注解的类。网关是平台无关的，因此只要存在相应的适配器，它就能与任何 WebSocket 库一起工作。Nest 原生支持两个 WebSocket 平台：[socket.io](https://github.com/socketio/socket.io) 和 [ws](https://github.com/websockets/ws)。选择最适合您需求的那个。您也可以遵循 [adapters guide](/websockets/adapter) 构建自己的适配器。
+在 Nest 中，网关是一个用 `@WebSocketGateway()` 装饰器注解的类。网关是平台无关的，因此只要存在相应的适配器，它就能与任何 WebSocket 库一起工作。Nest 原生支持两个 WebSocket 平台：[socket.io](https://github.com/socketio/socket.io) 和 [ws](https://github.com/websockets/ws)。选择最符合您需求的那个。您也可以遵循 [adapters guide](/websockets/adapter) 构建自己的适配器。
 
 <figure><img class="illustrative-image" src="/assets/Gateways_1.png" /></figure>
 
@@ -42,7 +42,7 @@ $ npm i --save @nestjs/websockets @nestjs/platform-socket.io
 
 ```
 
-网关现在正在监听，但尚未订阅任何传入消息。让我们创建一个订阅 `events` 消息并使用相同的数据向客户端响应的处理程序。
+网关现在正在监听，但尚未订阅任何传入消息。让我们创建一个订阅 `events` 消息并使用相同数据响应客户端的处理程序。
 
 ```typescript title="events.gateway.ts"
 @SubscribeMessage('events')
@@ -88,9 +88,9 @@ handleEvent(client: Socket, data: string): string {
 
 ```
 
-在上面的示例中，`handleEvent()` 方法接受两个参数。第一个是特定于平台的 [socket instance](https://socket.io/docs/v4/server-api/#socket)，第二个是从客户端接收到的数据。这种方法不推荐，因为它需要在每个单元测试中模拟 `socket` 实例。
+在上面的示例中，`handleEvent()` 方法接受两个参数。第一个是平台特定的 [socket instance](https://socket.io/docs/v4/server-api/#socket)，第二个是从客户端接收到的数据。这种方法不推荐，因为它需要在每个单元测试中模拟 `socket` 实例。
 
-当收到 `events` 消息时，处理程序会发送一个确认，其中包含通过网络发送的相同数据。您也可以使用库特定的 API 发送消息，例如 `client.emit()` 方法。要访问已连接的套接字实例，请使用 `@ConnectedSocket()` 装饰器。
+当接收到 `events` 消息时，处理程序会发送一个确认，其中包含通过网络发送的相同数据。您也可以使用库特定的 API 发送消息，例如 `client.emit()` 方法。要访问已连接的套接字实例，请使用 `@ConnectedSocket()` 装饰器。
 
 ```typescript title="events.gateway.ts"
 @SubscribeMessage('events')
@@ -105,7 +105,7 @@ handleEvent(
 
 > info **提示** `@ConnectedSocket()` 装饰器是从 `@nestjs/websockets` 包导入的。
 
-然而，您直接通过套接字发出的消息会绕过拦截器，拦截器只看到处理程序的返回值。如果您不希望响应客户端，请省略 `return` 语句（或返回 `null` 或 `undefined`）。其他假值，例如 `false` 或 `0`，仍会作为响应发送。
+然而，您通过套接字直接发出的消息会绕过拦截器，拦截器只看到处理程序的返回值。如果您不希望响应客户端，请省略 `return` 语句（或返回 `null` 或 `undefined`）。其他假值，例如 `false` 或 `0`，仍将作为响应发送。
 
 当客户端按如下方式发出消息时，会执行 `handleEvent()` 方法：
 
@@ -138,7 +138,7 @@ handleEvent(
 
 #### 多次响应
 
-确认只发送一次，而原生 WebSocket 实现不支持此功能。为解决这些限制，请返回一个包含两个属性的对象：`event`，即已发出事件的名称，以及 `data`，即转发给客户端的有效载荷。
+确认只发送一次，而原生 WebSocket 实现不支持此功能。为解决这些限制，请返回一个包含两个属性的对象：`event`，即已发出事件的名称，以及 `data`，即要转发给客户端的有效载荷。
 
 ```typescript title="events.gateway.ts"
 @SubscribeMessage('events')
@@ -162,7 +162,7 @@ socket.on('events', (data) => console.log(data));
 
 #### 异步响应
 
-消息处理程序可以同步或**异步**响应，因此支持 `async` 方法。消息处理程序还可以返回一个 `Observable`，在这种情况下，直到流完成，每个发出的值都会发送到客户端。
+消息处理程序可以同步或**异步**响应，因此支持 `async` 方法。消息处理程序还可以返回一个 `Observable`，在这种情况下，直到流完成，每个发出的值都会发送给客户端。
 
 ```typescript title="events.gateway.ts"
 @SubscribeMessage('events')
@@ -177,11 +177,11 @@ onEvent(@MessageBody() data: unknown): Observable<WsResponse<number>> {
 
 ```
 
-在上面的示例中，消息处理程序响应了 **3 次**（数组中每个元素一次）。
+在上面的示例中，消息处理程序**3次**响应（数组中每个元素一次）。
 
 #### 生命周期钩子
 
-网关支持三个生命周期钩子。每个钩子都有一个相应的接口，如下表所示：
+**网关**支持三个生命周期钩子。每个钩子都有一个相应的接口，如下表所示：
 
 <table>
   <tr>
@@ -212,11 +212,13 @@ onEvent(@MessageBody() data: unknown): Observable<WsResponse<number>> {
 
 > info **提示** 每个生命周期接口都从 `@nestjs/websockets` 包中暴露。
 
-> warning **警告** Nest 在处理客户端消息之前不会等待异步 `handleConnection()` 完成，因此该钩子不是一个网关：在客户端断开连接之前到达的消息仍然会被处理。要检查每条消息，请将 [guards](/websockets/guards) 绑定到消息处理程序。要在处理任何消息之前拒绝客户端，请使用连接级别的中间件：socket.io 的 `server.use()` 在 `afterInit()` 中，或者使用 `WsAdapter`，在 `@WebSocketGateway()` 选项中的 `verifyClient` 函数。
+> warning **警告** Nest 在处理客户端消息之前不会等待异步 `handleConnection()` 完成，因此该钩子不是一个网关：在客户端断开连接之前到达的消息仍然会被处理。要检查每条消息，请将 [guards](/websockets/guards) 绑定到消息处理程序。要在处理任何消息之前拒绝客户端，请使用连接级别的中间件：socket.io 中的 `server.use()` 在 `afterInit()` 中，或者使用 `WsAdapter`，在 `@WebSocketGateway()` 选项中的 `verifyClient` 函数。
+
+> warning **警告** Nest 也不等待异步 `afterInit()` 完成：客户端可以在它仍在运行时连接。请同步地在其中注册连接检查，并将任何异步设置放在 `onModuleInit()` 中，Nest 会在接受客户端之前等待该方法。对于请求作用域或瞬态的**网关**，`afterInit()` 在任何实例存在之前运行，因此只能使用其 `server` 参数：**网关**的字段和注入的**提供者**是 `undefined`。
 
 #### 服务器和命名空间
 
-偶尔，您可能需要直接访问原生的、**平台特定的**服务器实例。Nest 将其作为参数传递给 `afterInit()` 方法（`OnGatewayInit` 接口）。或者，使用 `@WebSocketServer()` 装饰器。
+偶尔，您可能需要直接访问原生、**平台特定**的服务器实例。Nest 将其作为参数传递给 `afterInit()` 方法（`OnGatewayInit` 接口）。或者，使用 `@WebSocketServer()` **装饰器**。
 
 ```typescript
 @WebSocketServer()
@@ -235,19 +237,19 @@ export class EventsGateway {
 
 ```
 
-`@WebSocketServer()` 装饰器根据 `@WebSocketGateway()` 装饰器存储的元数据注入服务器实例。如果您向 `@WebSocketGateway()` 传递 `namespace` 选项，`@WebSocketServer()` 将注入一个 `Namespace` 实例而不是一个 `Server` 实例。
+`@WebSocketServer()` **装饰器**根据 `@WebSocketGateway()` **装饰器**存储的元数据注入服务器实例。如果您向 `@WebSocketGateway()` 传递 `namespace` 选项，`@WebSocketServer()` 将注入一个 `Namespace` 实例而不是一个 `Server` 实例。
 
-> warning **注意** `@WebSocketServer()` 装饰器是从 `@nestjs/websockets` 包中导入的。
+> warning **注意** `@WebSocketServer()` **装饰器**是从 `@nestjs/websockets` 包中导入的。
 
 Nest 在服务器实例准备好使用后将其分配给此属性。
 
 <app-banner-enterprise></app-banner-enterprise>
 
-#### 请求作用域网关
+#### 请求作用域的网关
 
-从 NestJS v12 开始，网关支持 [request-scoped](/fundamentals/provider-scopes) 提供者。Nest 为每个连接的套接字创建每个请求作用域依赖的新实例。该实例在连接期间存在，因此可以安全地保存每连接的状态。
+从 NestJS v12 开始，**网关**支持 [request-scoped](/fundamentals/provider-scopes) **提供者**。Nest 为每个连接的套接字创建每个请求作用域依赖项的新实例。该实例的生命周期与连接的生命周期相同，因此可以安全地保存每个连接的状态。
 
-使用 `REQUEST` 令牌注入套接字本身，方法与将 HTTP 请求注入到请求作用域 HTTP 提供者中相同：
+使用 `REQUEST` 令牌注入套接字本身，方法与将 HTTP **请求**注入到请求作用域的 HTTP **提供者**中相同：
 
 ```typescript title="connection-state.service.ts"
 import { Inject, Injectable, Scope } from '@nestjs/common';
@@ -267,7 +269,7 @@ export class ConnectionStateService {
 
 ```
 
-然后网关像注入任何其他提供者一样注入它：
+然后**网关**像注入任何其他**提供者**一样注入它：
 
 ```typescript title="events.gateway.ts"
 @WebSocketGateway()
@@ -286,10 +288,10 @@ export class EventsGateway {
 
 ```
 
-由于作用域与连接相关而不是与单个消息相关，上述 `sequence` 计数器在该套接字接收到的每条消息上都会递增，而第二个客户端会获得其独立的实例。当套接字断开连接时，Nest 会销毁请求作用域的实例。
+由于作用域与连接相关而不是与单个消息相关，上述 `sequence` 计数器在接收到该套接字上的每条消息时都会递增，而第二个客户端会获得其独立的实例。当套接字断开连接时，Nest 会销毁请求作用域的实例。
 
-> warning **注意** 与 HTTP 一样，请求作用域提供者会增加每连接的实例化开销。除非需要每连接状态，否则请使用默认的单例作用域。
+> warning **注意** 与 HTTP 一样，请求作用域的**提供者**会增加每个连接的实例化开销。除非需要每个连接的状态，否则请使用默认的单例作用域。
 
 #### 示例
 
-可在一个可用的示例中找到 [02-gateways sample](https://github.com/nestjs/nest/tree/master/sample/02-gateways)。
+可在 [02-gateways sample](https://github.com/nestjs/nest/tree/master/sample/02-gateways) 找到一个可运行的示例。
