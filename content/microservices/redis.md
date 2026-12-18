@@ -67,12 +67,20 @@ The `options` property is specific to the chosen transporter. The <strong>Redis<
     <td>With <code>wildcards</code>, the maximum length (in characters) of the channel that a request matched by a wildcard pattern may be published to. A request on a longer channel is not answered, and an error is logged. A value that isn't a number, such as the <code>NaN</code> that <code>Number()</code> makes of an unset environment variable, gets the default. Set to <code>0</code> to disable (default: <code>1024</code>)</td>
   </tr>
   <tr>
+    <td><code>maxMessageSize</code></td>
+    <td>Maximum size of a message, in characters (in bytes for a client with <code>returnBuffers</code>). The server logs and skips a larger message, and the client drops a larger reply, so the request only fails when it times out. Set it to <code>Infinity</code> to lift the limit. Requires NestJS v12.7 or later (default: <code>16777216</code>, i.e., 16 MiB)</td>
+  </tr>
+  <tr>
     <td><code>gracefulShutdown</code></td>
     <td>Enables graceful shutdown. When enabled, the server first unsubscribes from its channels, then waits for the requests and events being handled before closing its connections (default: <code>false</code>)</td>
   </tr>
   <tr>
     <td><code>gracePeriod</code></td>
     <td>Longest time to wait for the requests and events being handled when <code>gracefulShutdown</code> is enabled (ms) (default: <code>10000</code>)</td>
+  </tr>
+  <tr>
+    <td><code>returnBuffers</code></td>
+    <td>Client only. Listens to ioredis's <code>messageBuffer</code> event instead of <code>message</code> so non-JSON replies reach the deserializer as raw <code>Buffer</code> instances (see <a href="/microservices/redis#binary-responses">binary responses</a>; default: <code>false</code>)</td>
   </tr>
 </table>
 
@@ -105,6 +113,37 @@ One way to create an instance is to use the `ClientsModule`. Import it and use i
 ```
 
 You can also create a client with `ClientProxyFactory` or the `@Client()` decorator. Both are described in the <a href="/microservices/basics#client-producer-class">client section of the overview</a>.
+
+#### Binary responses
+
+To receive non-JSON binary replies on a Redis client without UTF-8 decoding, set `returnBuffers: true` and provide a custom `deserializer` that decodes each `Buffer` into an `IncomingResponse` with the matching packet `id`. The example below assumes the responder publishes `<id>:<payload>` on the `<pattern>.reply` channel:
+
+```typescript
+import { Deserializer, IncomingResponse } from '@nestjs/microservices';
+
+class BinaryDeserializer implements Deserializer<
+  Buffer | IncomingResponse,
+  IncomingResponse
+> {
+  deserialize(value: Buffer | IncomingResponse): IncomingResponse {
+    if (!Buffer.isBuffer(value)) {
+      return value;
+    }
+    const separatorIndex = value.indexOf(':');
+    if (separatorIndex === -1) {
+      throw new Error('Invalid binary reply frame');
+    }
+    return {
+      id: value.subarray(0, separatorIndex).toString(),
+      isDisposed: true, // marks the single reply as complete
+      err: null,
+      response: value.subarray(separatorIndex + 1),
+    };
+  }
+}
+```
+
+Pass `returnBuffers: true` and `deserializer: new BinaryDeserializer()` in the client's `options`. The client still attempts `JSON.parse()` on each reply before calling `deserialize()`, so valid JSON replies arrive as parsed objects while non-JSON payloads arrive as raw `Buffer` instances. Without a custom `deserializer`, non-JSON buffers cannot be matched to a pending `send()` call.
 
 #### Context
 

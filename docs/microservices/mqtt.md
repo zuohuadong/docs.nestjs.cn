@@ -1,11 +1,11 @@
 <!-- 此文件从 content/microservices/mqtt.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:17:21.032Z -->
+<!-- 生成时间: 2026-12-18T08:01:14.055Z -->
 <!-- 源文件: content/microservices/mqtt.md -->
-<!-- 源哈希: 11aaebdc26bc1d86e9f117600e9dfdce -->
+<!-- 源哈希: cc46aa3b7ab9fe28471c0dd15cf0ed8c -->
 
 ### MQTT
 
-[MQTT](https://mqtt.org/) (Message Queuing Telemetry Transport) 是一个开源的轻量级消息协议，针对低延迟进行了优化。它提供了一种可扩展且成本效益高的连接设备的方式，采用**发布/订阅**模型。基于 MQTT 构建的通信系统包括发布服务器、一个代理（broker）和一个或多个客户端。该协议专为受限设备以及低带宽、高延迟或不可靠的网络设计。
+[MQTT](https://mqtt.org/) (Message Queuing Telemetry Transport) 是一个开源的轻量级消息协议，针对低延迟进行了优化。它提供了一种可扩展且成本效益高的连接设备的方式，采用**发布/订阅**模型。基于 MQTT 构建的通信系统包括发布服务器、一个代理（broker）和一个或多个客户端。该协议专为受限设备以及低带宽、高延迟或不可靠的网络而设计。
 
 #### 安装
 
@@ -34,11 +34,13 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
 
 #### 选项
 
-`options` 对象取决于所选的传输器。<strong>MQTT</strong> 传输器暴露了 [MQTT.js client options](https://github.com/mqttjs/MQTT.js/#mqttclientstreambuilder-options)，以及 `url`、`subscribeOptions`（参见 [Quality of Service](#quality-of-service-qos)）和 `userProperties`（参见 [record builders](#record-builders)）属性。在服务器端，`maxConnectionAttempts` 属性限制了建立初始连接的尝试次数（默认值：`-1`，即无限次）。此限制不适用于服务器已连接后的重连。
+`options` 对象特定于所选的传输器。<strong>MQTT</strong> 传输器暴露了 [MQTT.js client options](https://github.com/mqttjs/MQTT.js/#mqttclientstreambuilder-options)，以及 `url`、`subscribeOptions`（参见 [Quality of Service](#quality-of-service-qos)）和 `userProperties`（参见 [record builders](#record-builders)）属性。在服务器端，`maxConnectionAttempts` 属性限制了建立初始连接的尝试次数（默认为 `-1`，即无限）。此限制不适用于服务器已连接后的重连。
 
-在服务器端，`gracefulShutdown` 选项启用优雅关闭：当服务器关闭时，它首先从其主题中取消订阅，然后等待正在处理的请求和事件后再终止连接（默认值：`false`）。`gracePeriod` 选项设置了等待的最长时间，单位为毫秒（默认值：`10000`）。对于持久会话（`clean: false`，以及 MQTT 5 上的 `sessionExpiryInterval`），取消订阅会从会话中移除订阅，因此在实例重启期间发布到非共享订阅的 QoS 1 和 2 消息不会被队列化。
+从 NestJS v12.7 开始，`maxMessageSize` 属性限制了消息有效载荷的大小（以字节为单位）（默认为 `16777216`，即 16 MiB）。服务器日志并跳过较大的消息，客户端则丢弃较大的回复，因此请求仅在超时时失败。将其设置为 `Infinity` 可解除此限制。
 
-> info **提示** 返回一个永不完成的流的处理程序仍处于处理中，因此关闭服务器将等待整个 `gracePeriod`。
+在服务器端，`gracefulShutdown` 选项启用优雅关闭：当服务器关闭时，它首先从其主题中取消订阅，然后等待正在处理的请求和事件后再终止连接（默认为 `false`）。`gracePeriod` 选项设置最长的等待时间（以毫秒为单位）（默认为 `10000`）。使用持久会话（`clean: false`，以及 MQTT 5 上的 `sessionExpiryInterval`）时，取消订阅会从会话中移除订阅，因此在实例重启期间发布到非共享订阅的 QoS 1 和 2 消息不会为其排队。
+
+> info **提示** 返回一个永不完成的流的处理程序仍在被处理，因此关闭服务器会耗尽整个 `gracePeriod`。
 
 #### 客户端
 
@@ -92,7 +94,7 @@ getNotifications(@Payload() data: number[], @Ctx() context: MqttContext) {
 
 #### 通配符
 
-订阅可以针对明确的主题，也可以包含通配符。有两种通配符可用：`+` 匹配单个主题级别，而 `#` 匹配多个主题级别。
+订阅可以针对明确的主题，也可以包含通配符。提供两种通配符：`+` 匹配单个主题级别，而 `#` 匹配多个主题级别。
 
 ```typescript
 @MessagePattern('sensors/+/temperature/+')
@@ -121,7 +123,7 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
 
 #### 每模式 QoS
 
-您可以通过在 extras 对象中传递 `qos` 属性，在 `@MessagePattern()` 或 `@EventPattern()` 装饰器的第二个参数中，为单个模式覆盖订阅 QoS。没有自己 `qos` 的模式使用全局 `subscribeOptions.qos` 值。
+您可以通过在 extras 对象中传递 `qos` 属性来覆盖单个模式的订阅 QoS，该属性是 `@MessagePattern()` 或 `@EventPattern()` 装饰器的第二个参数。没有自己 `qos` 的模式使用全局 `subscribeOptions.qos` 值。
 
 ```typescript
 @EventPattern('critical-events', { qos: 2 })
@@ -226,7 +228,7 @@ server.status.subscribe((status: MqttStatus) => {
 
 #### 监听 MQTT 事件
 
-在某些情况下，您可能希望监听微服务发出的内部事件。例如，您可以在发生错误时监听 `error` 事件以触发附加操作。为此，请使用 `on()` 方法，如下所示：
+在某些情况下，您可能希望监听微服务发出的内部事件。例如，您可以监听 `error` 事件，以便在发生错误时触发附加操作。为此，请使用 `on()` 方法，如下所示：
 
 ```typescript
 this.client.on('error', (err) => {
@@ -235,7 +237,7 @@ this.client.on('error', (err) => {
 
 ```
 
-同样，您可以监听服务器的内部事件：
+同样，您也可以监听服务器的内部事件：
 
 ```typescript
 server.on<MqttEvents>('error', (err) => {
@@ -246,7 +248,7 @@ server.on<MqttEvents>('error', (err) => {
 
 > info **提示** `MqttEvents` 类型是从 `@nestjs/microservices` 包导入的。
 
-从 NestJS v12.1.2 开始，使用客户端的 `on()` 方法注册的监听器会一直保持注册状态，直到您调用 `close()` 为止，因此它们也会附加到在上一个调用在不重新连接的情况下关闭后的下一个 `send()` 或 `emit()` 调用中创建的新 MQTT 客户端上（例如，当 `reconnectPeriod` 为 `0` 时）。注册不会去重，因此请只注册一次每个监听器，而不是从其回调或每次重新连接后再次注册。
+从 NestJS v12.1.2 开始，使用客户端的 `on()` 方法注册的监听器会一直保持注册状态，直到您调用 `close()`，因此它们也会附加到在下一次 `send()` 或 `emit()` 调用后创建的新 MQTT 客户端上，前提是上一次调用在不重新连接的情况下关闭（例如，当 `reconnectPeriod` 为 `0` 时）。注册不会去重，因此请只注册一次每个监听器，而不是从其回调中或每次重新连接后都重新注册。
 
 #### 底层驱动访问
 
@@ -259,7 +261,7 @@ const mqttClient = this.client.unwrap<import('mqtt').MqttClient>();
 
 ```
 
-同样，您可以访问服务器的底层驱动实例：
+同样，您也可以访问服务器的底层驱动实例：
 
 ```typescript
 const mqttClient = server.unwrap<import('mqtt').MqttClient>();

@@ -1,23 +1,23 @@
 <!-- 此文件从 content/tutorials/ecommerce-backend.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T00:56:53.615Z -->
+<!-- 生成时间: 2026-12-18T07:58:17.230Z -->
 <!-- 源文件: content/tutorials/ecommerce-backend.md -->
-<!-- 源哈希: d8e86ce62ed8b8481a19870cd4d1f4b0 -->
+<!-- 源哈希: 3cfd3737d17cbf1facccc4376a430545 -->
 
 ### 使用 Node.js 构建一个电子商务后端
 
 使用 NestJS 和 PostgreSQL 在 Node.js 中构建一个电子商务后端：产品目录、购物车和永不超卖库存的结账流程。
 
-该商店有一个由员工管理的**产品**目录，每个客户都有一个购物车，并且结账流程会将购物车转换为**订单**，而绝不会卖出超过库存量。大多数电子商务后端是普通的 CRUD 操作。非普通的部分是金钱和库存的变动发生的地方，因此本教程将重点介绍这些部分：以整数分存储价格、将价格冻结到每个**订单**中、在检查库存的同一**语句**中扣减库存，以及在客户双击或一千个客户争抢最后一个**产品**时安全的结账流程。
+该商店有一个由员工管理的**产品**目录，每个**客户**都有一个购物车，以及一个将购物车转换为**订单**而绝不销售超过现有库存的结账流程。大多数电子商务后端是普通的 CRUD 操作。非普通的部分是金钱和库存变动的地方，因此本教程将重点介绍这些：以整数分（cents）计价，价格被固化到每个**订单**中，库存在检查库存的同一**语句**中扣除，并且结账流程在**客户**双击或一千个**客户**争抢最后一个**实体**时也是安全的。
 
 到最后，API 将具备以下功能：
 
-- 允许任何人浏览和搜索目录，只有员工可以创建和编辑**产品**，使用 [`@nestjs/authorization`](/security/authorization)，该**装饰器**拒绝任何未声明调用者的路由。
-- 为每个客户维护一个购物车，按当日价格定价，并显示当前无法购买的商品行。
-- 在一个数据库**事务**中完成结账：获取购物车、扣减库存、记录价格，或完全不更改任何内容。
-- 允许客户取消尚未发货的**订单**，从而将库存放回，并允许员工发货。
-- 通过针对 PostgreSQL 的测试证明，十个客户争抢最后一个单位时，只会产生一个**订单**。
+- 允许任何人浏览和搜索目录，只有员工可以创建和编辑**产品**，使用 [`@nestjs/authorization`](/security/authorization)，该**装饰器**拒绝任何未声明调用者的**请求**路由。
+- 为每个**客户**维护一个购物车，按当日价格定价，并显示当前无法购买的行项目。
+- 在一个数据库**事务**中完成结账：获取购物车，扣除库存，记录价格，或者完全不更改任何内容。
+- 允许**客户**取消尚未发货的**订单**，从而将库存放回，并允许员工发货。
+- 通过针对 PostgreSQL 的测试证明，十个**客户**争抢最后一个**实体**只会产生一个**订单**。
 
-它从 [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication) 的 API 开始，该 API 使用访问令牌和刷新令牌登录用户，使用 Zod **验证****请求**，并通过 Drizzle 在 PostgreSQL 中保存数据。本教程不再解释这些部分。
+它从 [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication) 的 API 开始，该 API 使用访问令牌和刷新令牌登录**用户**，使用 Zod **验证****请求**，并通过 Drizzle 在 PostgreSQL 中存储数据。本教程不再解释这些部分。
 
 以下是**端点**及其添加每个**端点**的**模块**部分：
 
@@ -29,11 +29,11 @@
 | `POST /orders`, `GET /orders`, `GET /orders/:id` | [Check out without overselling](/tutorials/ecommerce-backend#check-out-without-overselling) |
 | `POST /orders/:id/cancel`, `POST /orders/:id/ship` | [Cancel and ship orders](/tutorials/ecommerce-backend#cancel-and-ship-orders) |
 
-> info **提示** 完成的应用在 GitHub 上是 [nestjs/example-ecommerce-backend](https://github.com/nestjs/example-ecommerce-backend)，包含其测试和 CI 工作流。
+> info **提示** 完成的应用在 GitHub 上是 [nestjs/example-ecommerce-backend](https://github.com/nestjs/example-ecommerce-backend)，其中包含其测试和 CI 工作流。
 
 #### 从 JWT API 开始
 
-创建项目，并安装本教程使用的所有内容。这些是 JWT 教程的包加上 `@nestjs/authorization`。`nest new` 还安装了 [NestJS Observe SDK](/observability/sdk)、`@nestjs/observe`，并将其连接起来；应用程序自身的**文件**包含它：
+创建项目，并安装本教程使用的所有内容。这些是 JWT 教程的包加上 `@nestjs/authorization`。`nest new` 还安装了 [NestJS Observe SDK](/observability/sdk)、`@nestjs/observe`，并将其集成；应用程序自己的文件保留了它：
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -45,20 +45,20 @@ $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 
 ```
 
-然后从 [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) 复制这些**文件**，保持原样：
+然后从 [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) 复制以下文件，保持原样：
 
 - `src/config.ts`、`src/main.ts`、`drizzle.config.ts` 和 `vitest.config.e2e.ts`
 - `src/auth/`、`src/users/` 和 `src/health/` 下的所有内容
 - `test/refresh-token.store.e2e-spec.ts`
 
-忽略 `src/notes/` 和 JWT 教程中的 `drizzle/` 文件夹：本应用程序的第一个**迁移**来自其自身的**模式**，在下一节中。将注释重命名为商店的名称：`JwtAuth` 中的 `realm` 和 `main.ts` 中 OpenAPI 文档的标题。将测试脚本添加到 `package.json`：
+排除 `src/notes/` 和 JWT 教程的 `drizzle/` 文件夹：本应用程序的第一个**迁移**来自其自身的**模式**，在下一节中。将笔记重命名为商店中使用的名称：`JwtAuth` 中的 `realm` 和 OpenAPI 文档的标题在 `main.ts` 中。将测试脚本添加到 `package.json`：
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 
 ```
 
-最后，在 `.env` 中添加数据库 URL 和一个 `JWT_SECRET`，就像 JWT 教程中那样，使用商店自己的数据库：
+最后，添加数据库 URL 和一个 `JWT_SECRET` 到 `.env`，就像 JWT 教程中那样，使用商店自己的数据库：
 
 ```bash
 $ docker run -d --name shop-db -e POSTGRES_PASSWORD=shop -e POSTGRES_DB=shop -p 5432:5432 postgres:17
@@ -74,7 +74,7 @@ JWT_SECRET=
 
 ```
 
-客户和员工使用相同的登录方式，因此用户现在有一个**角色**：
+**客户**和员工使用相同的登录方式，因此**用户**现在有一个**角色**：
 
 ```typescript title="src/users/user.ts"
 export type Role = 'customer' | 'staff';
@@ -96,11 +96,11 @@ const columns = { id: users.id, email: users.email, role: users.role, createdAt:
 
 ```
 
-**角色**不在访问令牌中。`JwtAuth.validate()` 在每次**请求**时加载用户，因此将用户提升为员工或降级时，其生效时间是下一次**请求**，而不是令牌过期时。
+**角色**不在访问令牌中。`JwtAuth.validate()` 在每个**请求**上加载**用户**，因此将**用户**提升为员工或降级时，其生效时间是下一次**请求**，而不是令牌过期时。
 
 #### 设计**模式**
 
-整个**模式**在一个**文件**中。用户和刷新令牌是 JWT 教程的，只是增加了**角色**：
+整个**模式**在一个文件中。**用户**和刷新令牌是 JWT 教程的，并添加了**角色**：
 
 ```typescript title="src/database/schema.ts"
 import { sql } from 'drizzle-orm';
@@ -208,10 +208,10 @@ export type OrderItem = typeof orderItems.$inferSelect;
 
 ```
 
-- **价格是整数，以分为单位。** `19.99` 不能精确存储为浮点数，并且许多累加会产生漂移。`1999` 可以。
-- ****订单**项复制**产品**的名称和价格。** 当员工更改价格或重命名**产品**时，过去的**订单**保留了客户支付的价格。
-- **购物车**是一个以用户和**产品**为键的表。设置一行数量是一个 upsert 操作，并且同一个**产品**不能出现两次。
-- **产品**被停用，而不是被删除。**订单**项仍然引用它们。
+- **价格是整数，以分计。** `19.99` 不能精确存储为浮点数，并且许多累加会产生漂移。`1999` 可以。
+- ****订单**行复制**产品**的名称和价格。**当员工更改价格或重命名**产品**时，过去的**订单**保留了**客户**支付的价格。
+- **购物车**是一个以**用户**和**产品**为键的表。设置行项目的数量是一个 upsert 操作，并且同一个**产品**不能出现两次。
+- **产品**被停用，而不是被删除。**订单**行仍然引用它们。
 - **`stock`** 不能低于零。结账流程从不尝试这样做，但如果未来的更改出错，PostgreSQL 会拒绝写入，而不是存储负库存。
 
 生成**迁移**并应用它（参见 [Migrations](https://docs.nestjs.com/data/drizzle#迁移)）：
@@ -224,7 +224,7 @@ $ npx drizzle-kit migrate
 
 #### 允许员工管理目录
 
-[`@nestjs/authorization`](/security/authorization) 将权限表达为**策略**，即回答“此用户是否可以执行此操作？”的**类**。在 `AuthenticationModule` 之后注册其**模块**：两者都注册了一个全局**守卫**，并且**授权**需要**认证**设置的用户。对于商店的特性**模块**，根**模块**是：
+[`@nestjs/authorization`](/security/authorization) 将权限表达为**策略**，即回答“此**用户**是否可以执行此操作？”的类。在 `AuthenticationModule` 之后注册其**模块**：两者都注册了一个全局**守卫**，并且**授权**需要**认证**设置的**用户**。对于商店的特性**模块**，根**模块**是：
 
 ```typescript title="src/app.module.ts"
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
@@ -306,10 +306,10 @@ export class AppModule {}
 
 ```
 
-- **`ObserveModule`** 在 `imports` 中**最先**出现，因为 [SDK's quick start](/observability/sdk#quick-start) 这样做：**模块**按相反顺序关闭，所以它最后停止，并发送其他**模块**记录的内容（参见 [Shutdown](/observability/sdk#shutdown)）。来自 JWT 教程的 `main.ts` 将 `ObserveInstrument` 传递给 Nest。
-- **密钥对**在链接项目之前是空的。没有它，SDK 不发送任何内容，并在启动时报告。`npx @nestjs/observe link` 将 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET` 写入 `.env`，并将 `--env-file .env` 添加到 `start` 脚本中，因此在导入 `AppModule` 时（SDK 读取它们时）它们已在**环境变量**中（参见 [Linking from the terminal](/observability/sdk#linking-from-the-terminal)）。
+- **`ObserveModule`** 在 `imports` 中排在第一位，因为 [SDK's quick start](/observability/sdk#quick-start) 所做的那样：**模块**按相反顺序关闭，因此它最后停止，并发送其他**模块**记录的内容（参见 [Shutdown](/observability/sdk#shutdown)）。来自 JWT 教程的 `main.ts` 将 `ObserveInstrument` 传递给 Nest。
+- **密钥对**在链接项目之前是空的。没有密钥对，SDK 不发送任何内容，并在启动时报告此信息。`npx @nestjs/observe link` 将 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET` 写入 `.env`，并将 `--env-file .env` 添加到 `start` 脚本中，因此在导入 `AppModule` 时，SDK 读取它们之前它们已在**环境变量**中（参见 [Linking from the terminal](/observability/sdk#linking-from-the-terminal)）。
 
-**授权****守卫****默认拒绝**：只有当路由声明了谁可以调用它时，路由才会运行，使用 `@Can()` 进行策略检查，使用 `@Can.Anyone()` 检查**认证**允许通过的任何调用者，或使用 `@Public()`，这相当于 `@Can.Anyone()`。忘记声明的路由是关闭的，而不是打开的，并且**模块**在启动时记录了所有此类路由。来自 JWT 教程的 `/auth` 和 `/health` 下的路由已经是 `@Public()`。`GET /me` 适用于任何已登录用户：
+**授权****守卫****默认拒绝**：只有当**请求**声明了谁可以调用它时，路由才会运行，使用 `@Can()` 进行策略检查，使用 `@Can.Anyone()` 检查**认证**允许通过的任何调用者，或使用 `@Public()`，这相当于 `@Can.Anyone()`。忘记声明的路由是关闭的，而不是打开的，并且**模块**会在启动时记录所有此类路由。来自 JWT 教程的 `/auth` 和 `/health` 下的路由已经是 `@Public()`。`GET /me` 适用于任何已登录的**用户**：
 
 ```typescript title="src/users/me.controller.ts"
 import { Controller, Get } from '@nestjs/common';
@@ -328,7 +328,7 @@ export class MeController {
 
 ```
 
-目录的**策略**只有一个能力：管理**产品**。用户参数接受 `null`，一个访客，因此**守卫**可以在任何路由上调用它：
+目录的策略只有一个能力：管理**产品**。**用户**参数接受 `null`，一个访客，因此**守卫**可以对任何路由调用它：
 
 ```typescript title="src/products/product.policy.ts"
 import { Policy } from '@nestjs/authorization';
@@ -424,7 +424,7 @@ const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${ch
 
 搜索通过 Drizzle 的 `ilike()` 进行，该方法将模式作为参数发送，因此无法注入 SQL。转义 `%` 和 `_` 确保对 `100%` 的搜索不会匹配所有内容。
 
-读取路由是 `@Public()`，写入路由在处理程序运行前检查**策略**。访客收到 401，要求他们登录，而已登录的客户收到 403，表示登录无济于事：
+读取路由是 `@Public()`，写入路由在处理程序运行前检查策略。访客收到 401，要求他们登录，而已登录的**客户**收到 403，表示登录无济于事：
 
 ```typescript title="src/products/products.controller.ts"
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
@@ -478,7 +478,7 @@ export class ProductsController {
 
 ```
 
-`@Can()` 会针对**策略**进行类型检查，因此拼写错误的**能力**不会编译。将**策略**注册为其**模块**的**提供者**；**授权****模块**在那里找到它：
+`@Can()` 会针对策略进行类型检查，因此拼写错误的能力不会编译。将策略注册为其**模块**的**提供者**；**授权****模块**在那里找到它：
 
 ```typescript title="src/products/products.module.ts"
 import { Module } from '@nestjs/common';
@@ -494,7 +494,7 @@ export class ProductsModule {}
 
 ```
 
-注册创建了客户。提升数据库中的第一名员工（此后，您自己的管理员界面可以执行此操作）：
+注册会创建客户。提升数据库中的第一名员工（此后，您自己的管理屏幕可以执行此操作）：
 
 ```bash
 $ docker exec shop-db psql -U postgres -d shop -c "UPDATE users SET role = 'staff' WHERE email = 'sam@example.com'"
@@ -586,9 +586,9 @@ export class CartService {
 
 ```
 
-购物车不预留库存。在客户添加商品时预留库存会导致废弃的购物车占用全部库存；购物车会显示无法立即购买的行的 `available: false`，而实际扣减库存发生在结账时。购物车按当日价格定价，订单按结账时刻的价格定价。
+购物车不预留库存。当客户添加商品时预留库存会导致废弃购物车占用全部库存；购物车会显示当前无法购买的行上的 `available: false`，而实际扣减库存发生在结账时。购物车按当日价格定价，订单按结账时刻的价格定价。
 
-每个已登录用户都有一个购物车，因此控制器声明 `@Can.Anyone()`，并且每个查询都根据令牌作用域到用户：
+每个已登录用户都有一个购物车，因此控制器声明 `@Can.Anyone()`，每个查询都根据令牌作用域到用户：
 
 ```typescript title="src/cart/cart.controller.ts"
 import { Body, Controller, Delete, Get, Param, Put } from '@nestjs/common';
@@ -643,11 +643,11 @@ export class CartModule {}
 
 ```
 
-#### 无超卖地结账
+#### 无超卖结账
 
-结账是电子商务后端通常出错的地方。明显的版本读取产品，检查 `stock` 是否足够高，然后写入新库存。两个在同一时刻结账的客户都读取到库存为 1，都通过了检查，并且都获得了最后一个单元的订单。本教程末尾的测试针对 PostgreSQL 运行了十个这样的客户：该版本在每次运行中都为单个单元接受了多个订单。
+结账是电子商务后端通常出错的地方。明显的版本读取产品，检查 `stock` 是否足够高，然后写入新库存。两个在同一时刻结账的客户都读取到库存为 1，都通过了检查，并且都获得了最后一个单位的订单。本教程末尾的测试针对 PostgreSQL 运行了十个这样的客户：该版本在每次运行中都接受了单个单位的多个订单。
 
-下面的结账使用条件语句获取所需的所有内容，在一个事务内：
+下面的结账使用条件语句获取所需的所有内容，在一个事务中：
 
 ```typescript title="src/orders/orders.service.ts"
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
@@ -701,16 +701,16 @@ export class OrdersService {
 
 ```
 
-- **库存由一个 `UPDATE` 检查并扣除**，其 `WHERE` 子句要求有足够库存。PostgreSQL 在更新行时会锁定该行，因此第二个结账的 `UPDATE` 等待第一个事务，然后看到它留下的库存。当库存不足时，该语句不更改任何行并返回空值，结账抛出异常。
-- **抛出异常会回滚所有操作。** 来自 [Drizzle](https://docs.nestjs.com/data/drizzle#drizzle-transactions) 的 `transaction()` 在其回调抛出时会回滚，因此在第三个产品上失败的结账会保持前两个产品的库存和整个购物车不变。Nest 将 `ConflictException` 转换为 409。
+- **库存由一个 `UPDATE` 检查并扣除**，其 `WHERE` 子句要求有足够的库存。PostgreSQL 在更新时锁定该行，因此第二个结账的 `UPDATE` 等待第一个事务，然后看到它留下的库存。当库存不足时，该语句不更改任何行并返回空值，结账抛出异常。
+- **抛出异常会回滚所有操作。** `transaction()` 来自 [Drizzle](https://docs.nestjs.com/data/drizzle#drizzle-transactions) 在其回调抛出时会回滚，因此在第三个产品上失败的结账会保持前两个产品的库存和整个购物车不变。Nest 将 `ConflictException` 转换为 409。
 - **首先获取购物车，使用 `DELETE ... RETURNING`。** 这使得双击结账是安全的：第二个请求的 `DELETE` 等待第一个事务对相同行的锁，一旦第一个提交，它会发现购物车为空并返回 409。一次点击，一个订单，无需幂等性键来管理。
-- **所有结账都按相同的顺序锁定产品。** 两个包含相同两个产品的购物车，按相反的顺序获取，每个都会持有其中一行并等待另一个，PostgreSQL 会将其中一个中止为死锁。按产品 ID 排序排除了这种情况。
-- **价格来自 `UPDATE` 的 `RETURNING`**，因此订单记录的是库存被扣除时的价格，而不是购物车先前显示的价格。
-- **每个查询都经过 `tx`。** 如果查询注入的数据库而不是使用它，则将在连接池的另一个连接上运行，在事务外部。
+- **所有结账都按相同的顺序锁定产品。** 包含相同两个产品的两个购物车，按相反的顺序获取，每个都会持有一行并等待另一个，PostgreSQL 会将其中一个中止为死锁。按产品 ID 排序排除了这种情况。`cancel()` 在下一节中将库存恢复到相同的顺序。
+- **价格来自 `UPDATE` 的 `RETURNING`**，因此订单记录的是扣除库存时的价格，而不是购物车先前显示的价格。
+- **每个查询都经过 `tx`。** 如果查询注入的数据库，它将在连接池的另一个连接上运行，在事务外部。
 
 #### 取消和发货订单
 
-订单从 `placed` 移动到客户的 `cancelled` 或员工的 `shipped`。两者都是对当前状态的条件更新，因此当客户在员工发货的瞬间取消时，只有一个会获胜，另一个会收到 409。取消也会将库存放回，在同一个事务中。其余部分见 `OrdersService`：
+订单从 `placed` 移动到客户的 `cancelled` 或员工的 `shipped`。两者都是对当前状态的条件更新，因此当客户取消而员工发货时，恰好有一个获胜，另一个返回 409。取消也会将库存放回，在同一个事务中。`OrdersService` 的其余部分如下：
 
 ```typescript title="src/orders/orders.service.ts"
   findMine(userId: string): Promise<Order[]> {
@@ -770,7 +770,8 @@ export class OrdersService {
       })
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId))
-      .orderBy(asc(orderItems.name));
+      // The order a checkout locks products in, so a cancel never deadlocks with one.
+      .orderBy(asc(orderItems.productId));
   }
 
   /** Why a conditional update changed nothing: 404 if the order isn't there (or isn't theirs), 409 otherwise. */
@@ -855,7 +856,7 @@ export class OrdersController {
 
 ```
 
-`POST /orders` 创建订单并返回 201。取消和发货更改现有订单，因此返回 200。
+`POST /orders` 创建订单并返回 201。取消和发货修改现有订单，因此返回 200。
 
 ```typescript title="src/orders/orders.module.ts"
 import { Module } from '@nestjs/common';
@@ -880,7 +881,7 @@ $ npm run start:dev
 
 ```
 
-注册一个客户和一个员工，并像上面那样提升该员工。提升后他们的令牌仍然有效，因为角色在每次请求时读取（令牌和响应主体在此和下缩短）：
+注册一个客户和一个员工，并像上面那样提升该员工。在提升后，他们的令牌仍然有效，因为角色在每次请求上读取（令牌和响应体在此和下方缩短）：
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -902,7 +903,7 @@ $ curl localhost:3000/products -H "$SAM" --json '{"name":"Wrist rest","price":19
 
 ```
 
-填充购物车并结账（以相同方式添加一个腕托，价格为 1999 分）：
+填充购物车并结账（以相同方式添加一个腕托，价格为 1999 欧分）：
 
 ```bash
 $ curl -X PUT localhost:3000/cart/items/afffc03b-9142-4761-be96-84e6da07f8d4 -H "$ADA" --json '{"quantity":2}'
@@ -925,7 +926,7 @@ $ curl localhost:3000/cart -H "$ADA"
 
 ```
 
-员工提高价格。订单保留了下单时的价格。取消会将其库存放回，并且只能取消一次：
+员工提高价格。订单保留了下单时的价格。取消它会将其库存放回，并且只能取消一次：
 
 ```bash
 $ curl -X PATCH localhost:3000/products/afffc03b-9142-4761-be96-84e6da07f8d4 -H "$SAM" --json '{"price":14900}'
@@ -942,7 +943,7 @@ $ curl -X POST localhost:3000/orders/02ebc117-957f-4566-a2bb-e343afb01854/cancel
 
 #### 测试
 
-这里重要的保证是关于并发的，像 PGlite 这样的进程内数据库只有一个连接，请求永远不会真正竞争。因此，这些测试是针对真实的 PostgreSQL 服务器运行的，通过连接池，使用 `app.inject()` 发送同时运行的请求。创建他们自己的数据库，因为测试会截断表：
+这里重要的保证是关于并发的，像 PGlite 这样的进程内数据库只有一个连接，请求永远不会真正竞争。因此，这些测试针对真实的 PostgreSQL 服务器运行，通过连接池，使用 `app.inject()` 发送同时运行的请求。创建自己的数据库，因为测试会截断表：
 
 ```typescript title="test/checkout.e2e-spec.ts"
 import { fileURLToPath } from 'node:url';
@@ -1057,7 +1058,7 @@ describe.skipIf(!url)('Shop API (e2e)', () => {
 
 ```
 
-先创建测试数据库一次，然后运行套件：
+在创建测试数据库后，运行测试套件：
 
 ```bash
 $ docker exec shop-db psql -U postgres -c "CREATE DATABASE shop_test"
@@ -1068,24 +1069,24 @@ $ TEST_DATABASE_URL=postgres://postgres:shop@localhost:5432/shop_test npm run te
 
 ```
 
-将 `checkout()` 中的库存 `UPDATE` 替换为读取、JavaScript 中的检查和写入，"恰好一次售出最后一个单元" 将失败：十个客户中有好几个会获得订单。
+将 `UPDATE` 中的库存替换为读取、在 JavaScript 中检查和写入，此时“恰好售出最后一件”将失败：十个客户中有好几个会收到订单。
 
-JWT 教程中的 [refresh-token store test](/tutorials/rest-api-jwt-authentication#test-it) 在此处保持不变。两个测试文件都截断了同一数据库的表，因此请按顺序运行它们，使用 `npm run test:e2e -- --no-file-parallelism`。
+JWT 教程中的 [refresh-token store test](/tutorials/rest-api-jwt-authentication#test-it) 在此处保持不变。两个测试文件都截断同一数据库的表，因此请使用 `npm run test:e2e -- --no-file-parallelism` 依次运行它们。
 
 #### 生产环境检查清单
 
-JWT 教程中的 [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) 所有内容都适用。特别是对于商店而言：
+JWT 教程中的 [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) 中的所有内容都适用。特别是对于商店：
 
-- **为结账设置连接池大小。** 每个结账会占用一个连接直到其事务结束，热门产品的结账会排队等待行锁。保持事务简短：`checkout()` 中的任何内容都不等待数据库以外的任何东西，并且应该保持如此。在事务之前或之后调用支付提供者，绝不在事务内部调用。
-- **使用幂等性键进行支付。** 由于购物车在第一次结账后消失，因此结账可以安全重试。支付则不然：重试的收费会重复收费。提供者的 API 需要一个键；发送订单的 id。要使自己的支付端点可以安全重试，请参阅 [Idempotency keys](/reliability/idempotency)。
-- **绝不信任来自客户端的价格。** 订单的价格是在结账时从 `products` 表中获取的。根据设计，发送价格或总额的客户端将被忽略；在添加折扣时保持这种做法。
+- **为结账设置连接池大小。** 每次结账都会占用一个连接直到事务结束，热门产品的结账会排队等待行锁。保持事务简短：`checkout()` 中的任何内容都不应等待数据库以外的任何东西，并且应该保持如此。在事务之前或之后调用支付提供者，绝不在事务内部调用。
+- **使用幂等性键进行支付。** 由于购物车在第一次结账后消失，因此结账可以安全重试。支付则不然：重试的收费会重复收费。提供者的 API 需要一个键；发送订单的 id。要使您自己的支付端点可以安全重试，请参阅 [Idempotency keys](/reliability/idempotency)。
+- **绝不要信任来自客户端的价格。** 订单的价格是在结账时的 `products` 表中获取的。根据此处的构建，发送价格或总额的客户端将被忽略；在添加折扣时也应保持这种做法。
 - **保持停用产品而不是删除它们。** 订单项引用它们。
-- **为生产环境提供独立的 Observe 密钥对**，从项目的 **API Keys** 页面获取，并在平台的环境中作为 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET` 配置：`start:prod` 不加载 `.env`。然后观察结账过程：锁等待热门产品出现时显示为缓慢结账，而不是错误。[NestJS Observe](/observability/overview) 记录每个请求，包括其跨度跟踪、SQL 语句和每个路由的 p95 延迟，因此在促销期间变慢的结账在客户抱怨之前就能被发现。
-- **为员工账户提供第二重验证。** 员工令牌可以重写目录的价格。请参阅 [Add two-factor authentication](/security/authentication#add-two-factor-authentication)，并在员工路由上使用 `@Authenticate()` 要求它。
+- **为生产环境提供独立的 Observe 密钥对**，从项目的 **API Keys** 页面获取，并在平台的环境中作为 `OBSERVE_APP_KEY` 和 `OBSERVE_APP_SECRET` 设置：`start:prod` 不会加载 `.env`。然后观察结账：锁等待在热门产品上显示为缓慢的结账，而不是错误。[NestJS Observe](/observability/overview) 记录了带有其跨度跟踪（包括 SQL 语句）和每个路由的 p95 延迟的每个请求，因此在促销期间变慢的结账在客户抱怨之前就能被发现。
+- **为员工账户提供第二重认证。** 员工令牌可以重写目录的价格。请参阅 [Add two-factor authentication](/security/authentication#add-two-factor-authentication)，并在员工路由上使用 `@Authenticate()` 要求它。
 
-#### 下一步
+#### 后续步骤
 
 - 从提供者的 Webhook 标记订单已支付，并进行支付：[Accept payments with webhooks](/tutorials/payments-webhooks)。
-- 在请求外部发送订单确认：[Mail](/application/mail) 和 [Queues](/techniques/queues)。要确保仅在订单事务已提交后才发送事件，请使用 [transactional outbox](/reliability/outbox)。
+- 在请求外部发送订单确认：[Mail](/application/mail) 和 [Queues](/techniques/queues)。要仅在订单事务已提交后才发送事件，请使用 [transactional outbox](/reliability/outbox)。
 - 让客户看到每笔订单的权限，或为员工提供更精细的角色：[Authorization](/security/authorization)。
-- 按请求查看生产环境中的缓慢结账和锁等待情况：[Observability](/observability/overview)。
+- 按请求查看生产环境中的缓慢结账和锁等待：[Observability](/observability/overview)。
