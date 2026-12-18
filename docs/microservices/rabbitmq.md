@@ -1,13 +1,13 @@
 <!-- 此文件从 content/microservices/rabbitmq.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:17:20.869Z -->
+<!-- 生成时间: 2026-12-18T08:01:12.034Z -->
 <!-- 源文件: content/microservices/rabbitmq.md -->
-<!-- 源哈希: 8afd92dc5da6afbf206921fd2a807271 -->
+<!-- 源哈希: a6844120c441de5043593c3f7f5e087f -->
 
 ### RabbitMQ
 
 [RabbitMQ](https://www.rabbitmq.com/) 是一个开源的轻量级消息代理，支持多种消息协议。它可以部署在分布式和联邦配置中，以满足高规模、高可用性的要求，是应用最广泛的消息代理之一，被小型初创公司和大型企业广泛使用。
 
-> info **提示** 对于通过 RabbitMQ 通信的两个完整服务，涉及事件、请求-响应、重试、死信队列以及可存活于崩溃中的消息，请参考 [Build microservices in Node.js with RabbitMQ](/tutorials/microservices-rabbitmq)。
+> info **提示** 对于通过 RabbitMQ 通信的两个完整服务，涉及事件、请求-响应、重试、死信队列以及可存活于崩溃中的消息，请遵循 [Build microservices in Node.js with RabbitMQ](/tutorials/microservices-rabbitmq)。
 
 #### 安装
 
@@ -40,7 +40,7 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
 
 #### 选项
 
-`options` 属性特定于所选的 **传输器**。<strong>RabbitMQ</strong> **传输器** 暴露了以下属性。
+`options` 属性特定于所选的 **传输器**。<strong>RabbitMQ</strong> **传输器** 暴露以下属性。
 
 <table>
   <tr>
@@ -65,11 +65,11 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
   </tr>
   <tr>
     <td><code>nackOnInternalError</code></td>
-    <td>如果 <code>true</code>（且 <code>noAck</code> 为 <code>false</code>），则在其处理程序因内部错误失败时，在不重新排队的情况下负向确认消息，因此死信交换机会接收到它（参见 <a href="/microservices/rabbitmq#message-acknowledgement">消息确认</a>）。默认为 <code>false</code></td>
+    <td>如果 <code>true</code>（且 <code>noAck</code> 为 <code>false</code>），则在处理程序因内部错误失败时，在不重新排队的情况下负向确认消息，因此死信交换机会接收它（参见 <a href="/microservices/rabbitmq#message-acknowledgement">消息确认</a>）。默认为 <code>false</code></td>
   </tr>
   <tr>
     <td><code>consumerTag</code></td>
-    <td>服务器用于区分 **消费者** 消息投递的名称；它不能在通道上已在使用。通常省略它更简单，在这种情况下服务器会创建一个随机名称并在回复中提供它（参见 amqplib 文档中的 <a href="https://amqp-node.github.io/amqplib/channel_api.html#channel_consume" rel="nofollow" target="_blank"><code>channel.consume()</code>）</td>
+    <td>服务器用于区分 **消费者** 消息投递的名称；它不能已在通道上使用。通常省略它更简单，在这种情况下服务器会创建一个随机名称并在回复中提供它（参见 amqplib 文档中的 <a href="https://amqp-node.github.io/amqplib/channel_api.html#channel_consume" rel="nofollow" target="_blank"><code>channel.consume()</code>）</td>
   </tr>
   <tr>
     <td><code>queueOptions</code></td>
@@ -81,7 +81,7 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
   </tr>
   <tr>
     <td><code>headers</code></td>
-    <td>随每条消息发送的头部。仅适用于 **生产者**（客户端）配置</td>
+    <td>随每条消息发送的头部。仅应用于 **生产者**（客户端）配置</td>
   </tr>
   <tr>
     <td><code>replyQueue</code></td>
@@ -89,7 +89,7 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
   </tr>
   <tr>
     <td><code>persistent</code></td>
-    <td>如果为真值，消息在 **代理** 重启后仍然存在，前提是它们位于也能够存活于重启的队列中</td>
+    <td>如果为真值，则消息在 **代理** 重启后仍然存在，前提是它们位于也能存活于重启的队列中</td>
   </tr>
   <tr>
     <td><code>noAssert</code></td>
@@ -117,29 +117,29 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
   </tr>
   <tr>
     <td><code>maxConnectionAttempts</code></td>
-    <td>最大连接尝试次数。仅适用于 **消费者** 配置。默认为 <code>-1</code>（无限）</td>
+    <td>最大连接尝试次数。仅应用于 **消费者** 配置。默认为 <code>-1</code>（无限）</td>
   </tr>
   <tr>
     <td><code>maxMessageSize</code></td>
-    <td>消息体最大大小，单位为字节。服务器在不解码的情况下记录并跳过较大的消息（当 <code>noAck</code> 为 <code>false</code> 时，它会被负向确认且不重新排队，请求会收到错误回复），客户端会因回复过大而失败。设置为 <code>Infinity</code> 以解除限制。一个非数字的值，例如 <code>NaN</code>（由 <code>Number()</code> 对未设置的环境变量生成），将获得默认值。默认为 <code>16777216</code>（16 MiB）</td>
+    <td>消息体最大大小（字节）。**代理** 会记录并跳过较大的消息而不进行解码（当 <code>noAck</code> 为 <code>false</code> 时，它会被负向确认而不重新排队，请求会收到错误回复），客户端会因回复过大而失败请求。从 NestJS v12.7 开始，**代理** 也将其应用于自身的回复：不会发送较大的回复，请求方会收到错误。设置为 <code>Infinity</code> 以解除限制。非数字值，例如 <code>NaN</code>（由 <code>Number()</code> 对未设置的 **环境变量** 生成）将获得默认值。默认为 <code>16777216</code>（16 MiB）</td>
   </tr>
   <tr>
     <td><code>gracefulShutdown</code></td>
-    <td>启用优雅关闭。启用后，关闭服务器会先取消其 **消费者**，然后等待正在处理的请求和事件后再关闭其通道和连接。仅适用于 **消费者** 配置。默认为 <code>false</code></td>
+    <td>启用优雅关闭。启用后，关闭 **代理** 首先取消其 **消费者**，然后等待正在处理的请求和事件，最后关闭其通道和连接。仅应用于 **消费者** 配置。默认为 <code>false</code></td>
   </tr>
   <tr>
     <td><code>gracePeriod</code></td>
-    <td>当 <code>gracefulShutdown</code> 启用时，等待正在处理的请求和事件的最长时间（毫秒）。在此之前，服务器会更早地关闭。仅适用于 **消费者** 配置。默认为 <code>10000</code></td>
+    <td>当启用 <code>gracefulShutdown</code> 时，等待正在处理的请求和事件的最长时间（毫秒）。在此之前，**代理** 会更早地关闭。仅应用于 **消费者** 配置。默认为 <code>10000</code></td>
   </tr>
 </table>
 
-> info **提示** 返回一个永不完成的流的处理程序仍然正在被处理，因此关闭服务器会导致整个 `gracePeriod` 被中断。当 `noAck` 设置为 `false` 时，**代理** 在通道关闭时会重新排队尚未确认的消息，因此其处理程序比 `gracePeriod` 更长的消息将被再次投递。
+> info **提示** 返回一个永不完成的流的处理程序仍被视为正在处理，因此关闭 **代理** 会导致整个 `gracePeriod` 发生。如果 `noAck` 设置为 `false`，当通道关闭时，**代理** 会重新排队尚未确认的消息，因此处理程序比 `gracePeriod` 生命周期更长的消息将被再次投递。
 
 #### 客户端
 
-与其他微服务**传输器**一样，您可以使用 [several options](/microservices/basics#client-producer-class) 来创建 RabbitMQ `ClientProxy` 实例。
+与其他微服务传输器一样，您可以使用 [several options](/microservices/basics#client-producer-class) 来创建 RabbitMQ `ClientProxy` 实例。
 
-创建实例的一种方法是使用 `ClientsModule`。导入它并调用其 `register()` 方法，传入一个选项对象，该对象包含与 `createMicroservice()` 方法中显示的相同属性，外加一个用于作为**注入令牌**的 `name` 属性。有关 `ClientsModule` 的更多信息，请参阅 [microservices overview](/microservices/basics#client-producer-class)。
+创建实例的一种方法是使用 `ClientsModule`。导入它并调用其 `register()` 方法，传入一个选项对象，该对象包含与 `createMicroservice()` 方法中显示的相同属性，外加一个用于作为注入令牌的 `name` 属性。有关 `ClientsModule` 的更多信息请参阅 [microservices overview](/microservices/basics#client-producer-class)。
 
 ```typescript
 @Module({
@@ -167,7 +167,7 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,
 
 #### 上下文
 
-在更复杂的场景中，您可能需要有关传入 **请求** 的附加信息。在使用 RabbitMQ **传输器** 时，您可以访问 `RmqContext` 对象。
+在更复杂的场景中，您可能需要有关传入请求的附加信息。在使用 RabbitMQ 传输器时，您可以访问 `RmqContext` 对象。
 
 ```typescript
 @MessagePattern('notifications')
@@ -201,9 +201,9 @@ getNotifications(@Payload() data: number[], @Ctx() context: RmqContext) {
 
 #### 消息确认
 
-为确保消息永不丢失，RabbitMQ 支持 [message acknowledgements](https://www.rabbitmq.com/confirms.html)。**消费者** 将确认发送回 RabbitMQ，告知特定消息已被接收和处理，RabbitMQ 即可删除它。如果 **消费者** 在未发送确认的情况下死亡（其通道关闭、其连接关闭或 TCP 连接丢失），RabbitMQ 假定消息未完全处理并将其重新排队。
+为确保消息永不丢失，RabbitMQ 支持 [message acknowledgements](https://www.rabbitmq.com/confirms.html)。消费者将一个确认发送回 RabbitMQ，告知 RabbitMQ 特定消息已被接收和处理，RabbitMQ 可以安全地删除它。如果消费者死亡（其通道关闭、其连接关闭或 TCP 连接丢失）而未发送确认，RabbitMQ 假定消息未完全处理并将其重新排队。
 
-默认情况下，RabbitMQ **传输器** 不期望确认（`noAck` 为 `true`）。要启用手动确认模式，请将 `noAck` 属性设置为 `false`：
+默认情况下，RabbitMQ 传输器不期望确认（`noAck` 为 `true`）。要启用手动确认模式，请将 `noAck` 属性设置为 `false`：
 
 ```typescript
 options: {
@@ -217,7 +217,7 @@ options: {
 
 ```
 
-当开启手动 **消费者** 确认时，您必须从工作进程发送确认以指示任务已完成：
+当启用手动消费者确认时，您必须从工作进程发送确认以表示任务已完成：
 
 ```typescript
 @MessagePattern('notifications')
@@ -230,7 +230,7 @@ getNotifications(@Payload() data: number[], @Ctx() context: RmqContext) {
 
 ```
 
-当处理程序失败时，服务器会保持消息未确认状态。该消息会占用一个 `prefetchCount` 槽位，直到通道关闭，然后代理会再次投递它，因此一个永远无法处理的负载会在每次重新连接后返回，永远不会到达 [dead letter exchange](https://www.rabbitmq.com/docs/dlx)。要将此类消息死信，请将 `nackOnInternalError` 设置为 `true`（在 `@nestjs/microservices` 12.6.1 及更高版本中可用）：
+当处理程序失败时，服务器会保持消息未确认状态。该消息会占用一个 `prefetchCount` 槽位直到通道关闭，然后代理会再次投递它，因此一个永远无法处理的有效载荷会在每次重新连接后返回，永远不会到达 [dead letter exchange](https://www.rabbitmq.com/docs/dlx)。要将此类消息死信，请将 `nackOnInternalError` 设置为 `true`（在 `@nestjs/microservices` 12.6.1 及更高版本中可用）：
 
 ```typescript
 options: {
@@ -246,14 +246,14 @@ options: {
 
 ```
 
-开启此选项后，当事件或 **请求** 处理程序因内部错误失败时，服务器会调用 `nack(message, false, false)`：即除默认**异常过滤器**以“内部服务器错误”响应的 `RpcException` 之外的异常。消息不会被重新排队，因此队列的死信交换机会接收它，或者如果队列没有死信交换机，代理会丢弃它。**请求** 仍然会收到错误回复。该选项保持其他所有内容不变：
+启用此选项后，当事件或请求处理程序因内部错误失败（除默认异常过滤器以“内部服务器错误”响应的 `RpcException` 之外的异常）时，服务器会调用 `nack(message, false, false)`。消息不会被重新排队，因此队列的死信交换机会接收它，或者如果队列没有死信交换机，代理会丢弃它。请求仍然会收到错误回复。此选项保持其他所有内容不变：
 
-- 一个业务错误，例如处理程序返回的“未找到”或**守卫**抛出的“禁止资源”，消息保持未确认状态。
-- 成功处理的**服务**会自行确认其消息。
-- 已经被处理程序（或**拦截器**）确认或拒绝的消息不会被第二次结算，否则 RabbitMQ 会通过关闭通道来响应。
-- 一个以其自身负载响应而不是调用 `super.catch()` 的自定义**异常过滤器**不被视为内部错误。
+- 一个业务错误，例如处理程序返回的“未找到”或守卫抛出的“禁止资源”，消息保持未确认状态。
+- 成功处理的程序本身会确认其消息。
+- 已经被处理程序（或拦截器）确认或拒绝的消息不会被第二次结算，否则 RabbitMQ 会通过关闭通道来响应。
+- 一个以自己的有效载荷响应而不是调用 `BaseRpcExceptionFilter` 的 `super.catch()` 的自定义异常过滤器不被视为内部错误。
 
-> info **提示** **验证** **管道** 会抛出 `BadRequestException`，这不是一个 `RpcException`，因此验证失败的负载会被死信：这正是处理“毒丸”消息所期望的行为。如果希望将**验证**失败视为业务错误，请给该**管道**提供一个返回 `RpcException` 的 `exceptionFactory`。
+> info **提示** 验证管道会抛出一个 `BadRequestException`，这不是一个 `RpcException`，因此验证失败的有效载荷会被死信：这正是您想要的“毒丸”消息。如果想将验证失败视为业务错误，请给管道提供一个返回 `RpcException` 的 `exceptionFactory`。
 
 #### 记录构建器
 
@@ -276,7 +276,7 @@ this.client.send('replace-emoji', record).subscribe(...);
 
 > info **提示** `RmqRecordBuilder` 类从 `@nestjs/microservices` 包导出。
 
-AMQP 将一些消息属性作为最多 255 字节的短字符串承载：`contentType`、`contentEncoding`、`correlationId`、`replyTo`、`expiration`、`messageId`、`type`、`userId` 和 `appId`。如果客户端的选项设置了更长的 `send()` 或 `emit()`，或者使用 `wildcards` 或 `fanout` 交换机且其模式（成为路由键）长于 255 字节，客户端将失败。服务器不会对 `replyTo` 或 `correlationId` 较长的 **请求** 进行回复，并记录错误。
+AMQP 将一些消息属性作为短字符串承载，最长为 255 字节：`contentType`、`contentEncoding`、`correlationId`、`replyTo`、`expiration`、`messageId`、`type`、`userId` 和 `appId`。如果客户端设置的选项中包含更长的 `send()` 或 `emit()`，或者使用 `wildcards` 或 `fanout` 交换机且模式（成为路由键）长于 255 字节，客户端将失败。服务器不会对 `replyTo` 或 `correlationId` 较长的请求进行回复，而是记录错误。
 
 您也可以通过访问 `RmqContext` 在服务器端读取这些值：
 
@@ -306,7 +306,7 @@ replaceEmoji() {
 
 ```
 
-回复始终携带 **请求** 的关联 ID，因此客户端可以将其与 **请求** 匹配。
+回复始终携带请求的关联 ID，因此客户端可以将其与请求匹配。
 
 #### 实例状态更新
 
@@ -333,7 +333,7 @@ server.status.subscribe((status: RmqStatus) => {
 
 #### 监听 RabbitMQ 事件
 
-在某些情况下，您可能希望监听微服务发出的内部事件。例如，您可以监听 `error` 事件，以便在发生错误时触发额外的操作。为此，请使用 `on()` 方法：
+在某些情况下，您可能希望监听微服务发出的内部事件。例如，您可以使用 `on()` 方法监听 `error` 事件，以便在发生错误时触发附加操作。
 
 ```typescript
 this.client.on('error', (err) => {
@@ -353,7 +353,7 @@ server.on<RmqEvents>('error', (err) => {
 
 > info **提示** `RmqEvents` 类型是从 `@nestjs/microservices` 包导入的。
 
-从 NestJS v12.1.2 开始，使用客户端的 `on()` 方法注册的监听器会一直保持注册状态，直到您调用 `close()` 为止，因此它们也会附加到客户端在下一次 `send()` 或 `emit()` 调用后（在连接尝试失败后）创建的新连接上。注册不会去重，因此请注册每个监听器一次，而不是在失败尝试后再次注册。
+从 NestJS v12.1.2 开始，使用客户端的 `on()` 方法注册的监听器会一直保持注册状态，直到您调用 `close()` 为止，因此它们也会附加到客户端在下一次 `send()` 或 `emit()` 调用后创建的新连接上，前提是连接尝试失败。注册不会去重，因此请注册每个监听器一次，而不是在失败尝试后再次注册。
 
 #### 底层驱动访问
 
@@ -398,7 +398,7 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(
 
 ```
 
-有了此配置，您在订阅事件和消息时可以在路由键中使用通配符。例如，要监听路由键为 `cats.#` 的消息：
+有了此配置，您在订阅事件和消息时可以使用路由键中的通配符。例如，要监听路由键为 `cats.#` 的消息：
 
 ```typescript
 @MessagePattern('cats.#')

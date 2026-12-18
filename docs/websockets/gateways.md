@@ -1,13 +1,13 @@
 <!-- 此文件从 content/websockets/gateways.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-26T22:13:17.999Z -->
+<!-- 生成时间: 2026-12-18T08:00:44.837Z -->
 <!-- 源文件: content/websockets/gateways.md -->
-<!-- 源哈希: fb2a998bb8a2851e22699db6552df7fe -->
+<!-- 源哈希: 7d8c34b210375bf24a5ea136f1fb73a9 -->
 
 ### 网关
 
-文档其他部分讨论的大多数概念，例如依赖注入、装饰器、异常过滤器、管道、守卫和拦截器，同样适用于网关。在可能的情况下，Nest 会抽象实现细节，使得相同的组件可以在基于 HTTP 的平台、WebSocket 和微服务之间运行。本节涵盖了 Nest 中特定于 WebSocket 的方面。
+本文档中讨论的其他概念，例如依赖注入、装饰器、异常过滤器、管道、守卫和拦截器，同样适用于网关。在可能的情况下，Nest 会抽象实现细节，使得相同的组件可以在基于 HTTP 的平台、WebSocket 和微服务之间运行。本节涵盖了 Nest 中特定于 WebSocket 的方面。
 
-> info **提示** 要实现带有认证套接字、房间和消息历史记录的完整聊天后端，请遵循 [Build a real-time chat backend in Node.js](/tutorials/realtime-chat)。
+> info **提示** 要实现带有认证套接字、房间和消息历史的完整聊天后端，请遵循 [Build a real-time chat backend in Node.js](/tutorials/realtime-chat)。
 
 在 Nest 中，网关是一个用 `@WebSocketGateway()` 装饰器注解的类。网关是平台无关的，因此只要存在相应的适配器，它就能与任何 WebSocket 库一起工作。Nest 原生支持两个 WebSocket 平台：[socket.io](https://github.com/socketio/socket.io) 和 [ws](https://github.com/websockets/ws)。选择最适合您需求的那个。您也可以遵循 [adapters guide](/websockets/adapter) 构建自己的适配器。
 
@@ -26,7 +26,7 @@ $ npm i --save @nestjs/websockets @nestjs/platform-socket.io
 
 #### 概述
 
-默认情况下，每个网关监听与 **HTTP 服务器** 相同的端口。要使用不同的端口，请将其作为装饰器的第一个参数传递，例如 `@WebSocketGateway(80)`，其中 `80` 是所选的端口号。您还可以设置网关使用的 [namespace](https://socket.io/docs/v4/namespaces/)：
+默认情况下，每个网关都在与 **HTTP 服务器** 相同的端口上监听。要使用不同的端口，请将其作为装饰器的第一个参数传递，例如 `@WebSocketGateway(80)`，其中 `80` 是所选的端口号。您还可以设置网关使用的 [namespace](https://socket.io/docs/v4/namespaces/)：
 
 ```typescript
 @WebSocketGateway(80, { namespace: 'events' })
@@ -35,7 +35,7 @@ $ npm i --save @nestjs/websockets @nestjs/platform-socket.io
 
 > warning **警告** 网关在它们被现有模块的提供者数组引用之前不会被实例化。
 
-`@WebSocketGateway()` 装饰器的第二个参数将任何支持的 [server option](https://socket.io/docs/v4/server-options/) 传递给套接字服务器构造函数。如果您不需要自定义端口，请将选项对象作为唯一参数传递。
+`@WebSocketGateway()` 装饰器的第二个参数将任何受支持的 [server option](https://socket.io/docs/v4/server-options/) 传递给套接字服务器构造函数。如果您不需要自定义端口，请将选项对象作为唯一参数传递。
 
 ```typescript
 @WebSocketGateway(81, { transports: ['websocket'] })
@@ -105,7 +105,7 @@ handleEvent(
 
 > info **提示** `@ConnectedSocket()` 装饰器是从 `@nestjs/websockets` 包导入的。
 
-然而，您直接通过套接字发出的消息会绕过拦截器，拦截器只看到处理程序的返回值。如果您不希望响应客户端，请省略 `return` 语句（或返回 `null` 或 `undefined`）。其他假值，例如 `false` 或 `0`，仍会作为响应发送。
+然而，您通过套接字直接发出的消息会绕过拦截器，拦截器只看到处理程序的返回值。如果您不希望向客户端响应，请省略 `return` 语句（或返回 `null` 或 `undefined`）。其他假值，例如 `false` 或 `0`，仍将作为响应发送。
 
 当客户端按如下方式发出消息时，会执行 `handleEvent()` 方法：
 
@@ -121,7 +121,7 @@ socket.emit('events', { name: 'Nest' }, (data) => console.log(data));
 
 ```
 
-从消息处理程序返回一个值会隐式发送确认，但高级场景通常需要对确认回调进行直接控制。
+从消息处理程序返回一个值会隐式发送确认，但在高级场景中，通常需要直接控制确认回调。
 
 `@Ack()` 参数装饰器将 `ack` 回调函数直接注入到消息处理程序中。当您使用它时，Nest 不会根据返回值发送确认，因此您必须自己调用 `ack()`。如果没有该装饰器，回调将作为方法的第三个参数传递。
 
@@ -138,7 +138,7 @@ handleEvent(
 
 #### 多次响应
 
-确认只发送一次，而原生 WebSocket 实现不支持此功能。为解决这些限制，请返回一个包含两个属性的对象：`event`，即已发出事件的名称，以及 `data`，即转发给客户端的有效载荷。
+确认只发送一次，而原生 WebSocket 实现不支持此功能。为解决这些限制，请返回一个具有两个属性的对象：`event`（已发出事件的名称）和 `data`（转发给客户端的有效载荷）。
 
 ```typescript title="events.gateway.ts"
 @SubscribeMessage('events')
@@ -212,11 +212,13 @@ onEvent(@MessageBody() data: unknown): Observable<WsResponse<number>> {
 
 > info **提示** 每个生命周期接口都从 `@nestjs/websockets` 包中暴露。
 
-> warning **警告** Nest 在处理客户端消息之前不会等待异步 `handleConnection()` 完成，因此该钩子不是一个网关：在客户端断开连接之前到达的消息仍然会被处理。要检查每条消息，请将 [guards](/websockets/guards) 绑定到消息处理程序。要在处理任何消息之前拒绝客户端，请使用连接级别的中间件：socket.io 的 `server.use()` 在 `afterInit()` 中，或者使用 `WsAdapter`，在 `@WebSocketGateway()` 选项中的 `verifyClient` 函数。
+> warning **警告** Nest 在处理客户端消息之前不会等待异步 `handleConnection()` 完成，因此该钩子不是一个网关：在客户端断开连接之前到达的消息仍然会被处理。要检查每条消息，请将 [guards](/websockets/guards) 绑定到消息处理程序。要在处理任何消息之前拒绝客户端，请使用连接级别的中间件：socket.io 中的 `server.use()` 在 `afterInit()` 中，或者使用 `WsAdapter` 时，在 `@WebSocketGateway()` 选项中的一个 `verifyClient` 函数。
+
+> warning **警告** Nest 也不等待异步 `afterInit()`：客户端可以在它仍在运行时连接。请同步地在其中注册连接检查，并将任何异步设置放在 `onModuleInit()` 中，Nest 在接受客户端之前会等待该方法。对于请求作用域或瞬态网关，`afterInit()` 在任何实例存在之前运行，因此只能使用其 `server` 参数：网关的字段和注入的提供者是 `undefined`。
 
 #### 服务器和命名空间
 
-偶尔，您可能需要直接访问原生的、**平台特定的**服务器实例。Nest 将其作为参数传递给 `afterInit()` 方法（`OnGatewayInit` 接口）。或者，使用 `@WebSocketServer()` 装饰器。
+偶尔，您可能需要直接访问原生的、**平台特定的** 服务器实例。Nest 将其作为参数传递给 `afterInit()` 方法（`OnGatewayInit` 接口）。或者，使用 `@WebSocketServer()` 装饰器。
 
 ```typescript
 @WebSocketServer()
@@ -245,9 +247,9 @@ Nest 在服务器实例准备好使用后将其分配给此属性。
 
 #### 请求作用域网关
 
-从 NestJS v12 开始，网关支持 [request-scoped](/fundamentals/provider-scopes) 提供者。Nest 为每个连接的套接字创建每个请求作用域依赖的新实例。该实例在连接期间存在，因此可以安全地保存每连接的状态。
+从 NestJS v12 开始，网关支持 [request-scoped](/fundamentals/provider-scopes) 提供者。Nest 为每个连接的套接字创建每个请求作用域依赖的新实例。该实例的生命周期与连接的生命周期相同，因此可以安全地保存每个连接的状态。
 
-使用 `REQUEST` 令牌注入套接字本身，方法与将 HTTP 请求注入到请求作用域 HTTP 提供者中相同：
+使用 `REQUEST` 令牌将套接字本身注入，方法与将 HTTP 请求注入到请求作用域 HTTP 提供者相同：
 
 ```typescript title="connection-state.service.ts"
 import { Inject, Injectable, Scope } from '@nestjs/common';
@@ -288,8 +290,8 @@ export class EventsGateway {
 
 由于作用域与连接相关而不是与单个消息相关，上述 `sequence` 计数器在该套接字接收到的每条消息上都会递增，而第二个客户端会获得其独立的实例。当套接字断开连接时，Nest 会销毁请求作用域的实例。
 
-> warning **注意** 与 HTTP 一样，请求作用域提供者会增加每连接的实例化开销。除非需要每连接状态，否则请使用默认的单例作用域。
+> warning **注意** 与 HTTP 一样，请求作用域提供者会增加每个连接的实例化开销。除非需要每个连接的状态，否则请使用默认的单例作用域。
 
 #### 示例
 
-可在一个可用的示例中找到 [02-gateways sample](https://github.com/nestjs/nest/tree/master/sample/02-gateways)。
+可在 [02-gateways sample](https://github.com/nestjs/nest/tree/master/sample/02-gateways) 查看一个可工作的示例。
