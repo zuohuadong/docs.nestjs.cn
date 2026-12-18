@@ -1617,7 +1617,7 @@ graph TD
 
 - 📚 [Cloudflare Workers AI 配置指南](CLOUDFLARE_AI_SETUP.md)
 - ⚙️ [GitHub Actions 自动翻译配置](GITHUB_ACTIONS_SETUP.md)
-- 🛠️ [翻译脚本使用说明](scripts/README.md)
+- 🛠️ [翻译脚本源码](scripts/translate-docs.ts)
 
 ### 🎉 翻译质量
 
