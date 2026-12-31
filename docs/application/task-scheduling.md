@@ -1,7 +1,7 @@
 <!-- 此文件从 content/application/task-scheduling.md 自动生成，请勿直接修改此文件 -->
-<!-- 生成时间: 2026-11-27T01:00:40.959Z -->
+<!-- 生成时间: 2026-12-18T07:59:27.189Z -->
 <!-- 源文件: content/application/task-scheduling.md -->
-<!-- 源哈希: 191941fafa34f803edf46bd8a900e536 -->
+<!-- 源哈希: dc19f8b0fb0ebb320ccc8a623e1449a1 -->
 
 ### 任务调度
 
@@ -31,18 +31,18 @@ export class AppModule {}
 
 ```
 
-`forRoot()` 调用初始化调度器，并注册应用中存在的任何声明式 <a href="application/task-scheduling#声明式-cron-任务">cron jobs</a>、<a href="application/task-scheduling#声明式超时">timeouts</a> 和 <a href="application/task-scheduling#声明式间隔任务">intervals</a>。调度的任务在 `onApplicationBootstrap` 生命周期钩子中启动，这确保了所有模块都已加载并声明了其调度的任务。
+`forRoot()` 调用初始化调度器，并注册应用中存在的任何声明式 <a href="application/task-scheduling#声明式-cron-任务">cron 任务</a>、<a href="application/task-scheduling#声明式超时">超时</a>和 <a href="application/task-scheduling#声明式间隔任务">间隔</a>。计划的任务在 `onApplicationBootstrap` 生命周期钩子中启动，这确保了所有模块都已加载并声明了它们的计划任务。
 
-> 警告 **Warning** 仅在一个模块中调用 `forRoot()`。每次额外的导入都会再次注册应用中所有的 `@Cron()`、`@Interval()` 和 `@Timeout()` 处理程序，因此在三个模块中导入它会导致每个任务运行三次。
+> 警告 **警告** 只在一个模块中调用 `forRoot()`。每次额外的导入都会再次注册应用中所有的 `@Cron()`、`@Interval()` 和 `@Timeout()` 处理器，因此在三个模块中导入它会导致每个任务运行三次。
 
-#### 声明式 cron jobs
+#### 声明式 cron 任务
 
-cron job 调度一个任意函数（方法调用）自动运行。cron job 可以：
+cron 任务调度一个任意函数（方法调用）自动运行。cron 任务可以运行：
 
 - 在指定日期和时间运行一次。
 - 定期运行。重复任务可以在指定间隔内的指定瞬间运行（例如，每小时一次、每周一次、每 5 分钟一次）。
 
-通过将 `@Cron()` 装饰器应用于包含要执行代码的方法，声明一个 cron job，如下所示：
+通过将 `@Cron()` 装饰器应用于包含要执行代码的方法，来声明一个 cron 任务，如下所示：
 
 ```typescript
 import { Injectable, Logger } from '@nestjs/common';
@@ -60,9 +60,9 @@ export class TasksService {
 
 ```
 
-在此示例中，每当当前秒是 `45` 时都会调用 `handleCron()` 方法。换句话说，该方法每分钟运行一次，在第 45 秒时运行。
+在此示例中，每当当前秒是 `45` 时都会调用 `handleCron()` 方法。换句话说，该方法每分钟运行一次，在第 45 秒执行。
 
-`@Cron()` 装饰器支持以下标准 [cron patterns](http://crontab.org/)：
+`@Cron()` 装饰器支持以下标准 [cron patterns](https://man7.org/linux/man-pages/man5/crontab.5.html)：
 
 - 星号（例如，`*`）
 - 范围和列表（例如，`1-3,5`）
@@ -76,7 +76,7 @@ export class TasksService {
 | | | | | 星期几
 | | | | 月份
 | | 日期
-| | 小时
+| 小时
 | 分钟
 秒（可选）
 </code></pre>
@@ -126,11 +126,11 @@ export class TasksService {
 
 ```
 
-在此示例中，`handleCron()` 方法每 `30` 秒被调用一次。所有用 `@Cron()` 装饰的 方法都会自动包装在一个 `try-catch` 块中，因此如果发生异常，它将被记录到控制台。
+在此示例中，`handleCron()` 方法每 `30` 秒被调用一次。所有使用 `@Cron()` 装饰器的方法都会自动包装在一个 `try-catch` 块中，因此如果发生异常，它将被记录到控制台。
 
 或者，您可以向 `@Cron()` 装饰器提供一个 JavaScript `Date` 对象。这会导致任务在指定日期精确执行一次。
 
-> 信息 **Hint** 使用 JavaScript 日期算术来相对于当前日期调度任务。例如，`@Cron(new Date(Date.now() + 10 * 1000))` 调度一个任务在应用启动后 10 秒运行。
+> 信息 **提示** 使用 JavaScript 日期算术来安排相对于当前日期的任务。例如，`@Cron(new Date(Date.now() + 10 * 1000))` 调度一个任务在应用启动后 10 秒运行。
 
 您还可以将附加选项作为 `@Cron()` 装饰器的第二个参数提供。
 
@@ -139,7 +139,7 @@ export class TasksService {
     <tr>
       <td><code>name</code></td>
       <td>
-        允许在声明后访问和控制 cron job。
+        允许在声明后访问和控制 cron 任务。
       </td>
     </tr>
     <tr>
@@ -151,19 +151,19 @@ export class TasksService {
     <tr>
       <td><code>utcOffset</code></td>
       <td>
-        指定您的时区偏移量，而不是使用 <code>timeZone</code> 选项。不要将其与 <code>timeZone</code> 组合使用。
+        指定您时区的偏移量，而不是使用 <code>timeZone</code> 选项。不要将其与 <code>timeZone</code> 结合使用。
       </td>
     </tr>
     <tr>
       <td><code>waitForCompletion</code></td>
       <td>
-        如果 <code>true</code>，则在当前的 <code>onTick</code> 回调完成之前，不会运行 cron job 的额外实例。在当前 cron job 运行时发生的任何新的计划执行都将被完全跳过。
+        如果 <code>true</code>，在当前的 <code>onTick</code> 回调完成之前，不会运行 cron 任务的额外实例。在当前 cron 任务运行时发生的任何新的计划执行都将被完全跳过。
       </td>
     </tr>
     <tr>
       <td><code>disabled</code></td>
       <td>
-        如果 <code>true</code>，则任务根本不执行（默认为 <code>false</code>）。
+        如果 <code>true</code>，任务根本不会执行（默认为 <code>false</code>）。
       </td>
     </tr>
   </tbody>
@@ -184,7 +184,7 @@ export class NotificationService {
 
 ```
 
-使用 <a href="/techniques/task-scheduling#动态调度模块-api">dynamic API</a>，您可以访问和控制已声明的 cron job，或者动态创建 cron job（在运行时定义其 cron 模式）。要通过 API 访问声明式 cron job，您必须通过在选项对象（装饰器的可选第二个参数）中传递 `name` 属性将该任务与名称关联起来。
+使用 <a href="/techniques/task-scheduling#动态调度模块-api">dynamic API</a>，您可以在声明后访问和控制 cron 任务，或者动态创建 cron 任务（在运行时定义其 cron 模式）。要通过 API 访问声明式 cron 任务，您必须通过在选项对象中传递 `name` 属性（装饰器的可选第二个参数）将该任务与一个名称关联起来。
 
 #### 声明式间隔
 
@@ -198,7 +198,7 @@ handleInterval() {
 
 ```
 
-> info **提示** 此机制在底层使用 JavaScript `setInterval()` 函数。您也可以使用 cron job 来调度重复任务。
+> info **提示** 此机制在底层使用 JavaScript `setInterval()` 函数。您也可以使用 cron 任务来调度重复任务。
 
 通过 <a href="/techniques/task-scheduling#动态调度模块-api">dynamic API</a> 从声明类外部控制您的声明式间隔，使用以下构造将间隔与名称关联起来：
 
@@ -242,11 +242,11 @@ handleTimeout() {}
 
 #### 动态调度模块 API
 
-`@nestjs/schedule` **模块**提供了一个动态 API，用于管理声明式 <a href="application/task-scheduling#声明式-cron-任务">cron jobs</a>、<a href="application/task-scheduling#声明式超时">timeouts</a> 和 <a href="application/task-scheduling#声明式间隔任务">intervals</a>。该 API 还允许您创建和管理**动态** cron jobs、超时和间隔，其属性在运行时定义。
+`@nestjs/schedule` **模块**提供了一个动态 API，用于管理声明式 <a href="application/task-scheduling#声明式-cron-任务">cron 任务</a>、<a href="application/task-scheduling#声明式超时">超时</a>和<a href="application/task-scheduling#声明式间隔任务">间隔</a>。该 API 还允许您创建和管理**动态** cron 任务、超时和间隔，其属性在运行时定义。
 
-#### 动态 cron jobs
+#### 动态 cron 任务
 
-使用 `SchedulerRegistry` API 从代码的任何位置通过名称获取 `CronJob` 实例的引用。首先，使用标准的构造函数**依赖注入**注入 `SchedulerRegistry`：
+使用 `SchedulerRegistry` API 从代码的任何位置通过名称获取 `CronJob` 实例的引用。首先，使用标准的构造函数**依赖注入** `SchedulerRegistry`：
 
 ```typescript
 constructor(private schedulerRegistry: SchedulerRegistry) {}
@@ -255,7 +255,7 @@ constructor(private schedulerRegistry: SchedulerRegistry) {}
 
 > info **提示** 从 `@nestjs/schedule` 包导入 `SchedulerRegistry`。
 
-然后在类中使用它。假设使用以下声明创建了一个 cron job：
+然后在类中使用它。假设已使用以下声明创建了一个 cron 任务：
 
 ```typescript
 @Cron('* * 8 * * *', {
@@ -265,7 +265,7 @@ triggerNotifications() {}
 
 ```
 
-使用以下方式访问此 job：
+使用以下方式访问此任务：
 
 ```typescript
 const job = this.schedulerRegistry.getCronJob('notifications');
@@ -275,18 +275,18 @@ console.log(job.lastDate());
 
 ```
 
-`getCronJob()` 方法返回命名的 cron job。返回的 `CronJob` 对象具有以下方法：
+`getCronJob()` 方法返回命名的 cron 任务。返回的 `CronJob` 对象具有以下方法：
 
-- `stop()` - 停止一个已计划运行的 job。
-- `start()` - 重新启动一个已停止的 job。
-- `setTime(time: CronTime)` - 停止一个 job，为其设置新时间，然后启动它。
-- `lastDate()` - 返回一个 JavaScript `Date`，表示 job 的最后一次执行，如果尚未运行则返回 `null`。
-- `nextDate()` - 返回一个 `DateTime` 表示的日期，表示 job 下一次执行的计划日期。
-- `nextDates(count: number)` - 返回一个数组（大小为 `count`），其中包含 `DateTime` 表示的未来触发 job 执行的日期集合。`count` 默认为 0，返回一个空数组。
+- `stop()` - 停止已调度的任务。
+- `start()` - 重新启动已停止的任务。
+- `setTime(time: CronTime)` - 更新调度，仅在任务已运行的情况下重新启动任务。如果任务已停止，请调用 `start()` 在新调度上运行它。
+- `lastDate()` - 返回表示任务最后一次执行的 JavaScript `Date`，如果尚未运行则返回 `null`。
+- `nextDate()` - 返回表示任务下一次执行日期的 `DateTime` 表示。
+- `nextDates(count: number)` - 返回一个数组（大小为 `count`）的 `DateTime` 表示，表示将触发任务执行的下一组日期。`count` 默认为 0，返回空数组。
 
-> info **提示** 在 `DateTime` 对象（一个 [Luxon](https://moment.github.io/luxon/) 类型）上调用 `toJSDate()` 以将其转换为等效的 JavaScript `Date`。
+> info **提示** 调用 `toJSDate()` 在 `DateTime` 对象（[Luxon](https://moment.github.io/luxon/) 类型）上，将其转换为等效的 JavaScript `Date`。
 
-使用 `SchedulerRegistry#addCronJob` 方法**动态创建**一个新的 cron job，如下所示：
+使用 `SchedulerRegistry#addCronJob` 方法**动态创建**一个新的 cron 任务，如下所示：
 
 ```typescript
 addCronJob(name: string, seconds: string) {
@@ -304,11 +304,11 @@ addCronJob(name: string, seconds: string) {
 
 ```
 
-此代码使用 `cron` 包中的 `CronJob` **类**来创建 cron job。`CronJob` 构造函数接受一个 cron 模式（如 `@Cron()` <a href="application/task-scheduling#声明式-cron-任务">装饰器</a>）作为第一个参数，以及一个在 cron 定时器触发时执行的回调作为第二个参数。`SchedulerRegistry#addCronJob` 方法接受两个参数：一个用于 `CronJob` 的名称，以及 `CronJob` 对象本身。
+此代码使用 `cron` 包中的 `CronJob` 类来创建 cron 任务。`CronJob` 构造函数接受一个 cron 模式（如 `@Cron()` <a href="application/task-scheduling#声明式-cron-任务">装饰器</a>）作为第一个参数，以及一个在 cron 定时器触发时执行的回调作为第二个参数。`SchedulerRegistry#addCronJob` 方法接受两个参数：用于 `CronJob` 的名称，以及 `CronJob` 对象本身。
 
-> warning **警告** 记住在访问它之前注入 `SchedulerRegistry`。从 `cron` 包导入 `CronJob`。
+> warning **警告** 记住在访问之前注入 `SchedulerRegistry`。从 `cron` 包导入 `CronJob`。
 
-使用 `SchedulerRegistry#deleteCronJob` 方法**删除**一个命名的 cron job，如下所示：
+使用 `SchedulerRegistry#deleteCronJob` 方法**删除**一个命名的 cron 任务，如下所示：
 
 ```typescript
 deleteCron(name: string) {
@@ -318,7 +318,7 @@ deleteCron(name: string) {
 
 ```
 
-使用 `SchedulerRegistry#getCronJobs` 方法**列出**所有 cron jobs，如下所示：
+使用 `SchedulerRegistry#getCronJobs` 方法**列出**所有 cron 任务，如下所示：
 
 ```typescript
 getCrons() {
@@ -336,11 +336,11 @@ getCrons() {
 
 ```
 
-`getCronJobs()` 方法返回一个 `Map`。此代码遍历映射并调用每个 `CronJob` 的 `nextDate()` 方法。在 `CronJob` API 中，如果一个 job 已经触发且没有未来的触发日期，则会抛出异常 `nextDate()`。
+`getCronJobs()` 方法返回一个 `Map`。此代码遍历映射并调用每个 `CronJob` 的 `nextDate()` 方法。在 `CronJob` API 中，如果任务已经触发且没有未来的触发日期，则 `nextDate()` 会抛出异常。
 
 #### 动态间隔
 
-使用 `SchedulerRegistry#getInterval` 方法获取一个间隔的引用。如上所述，使用标准的构造函数**依赖注入**注入 `SchedulerRegistry`：
+使用 `SchedulerRegistry#getInterval` 方法获取间隔的引用。如上所述，使用标准的构造函数**依赖注入** `SchedulerRegistry`：
 
 ```typescript
 constructor(private schedulerRegistry: SchedulerRegistry) {}
@@ -393,7 +393,7 @@ getIntervals() {
 
 #### 动态超时
 
-使用 `SchedulerRegistry#getTimeout` 方法获取一个超时的引用。如上所述，使用标准的构造函数**依赖注入**注入 `SchedulerRegistry`：
+使用 `SchedulerRegistry#getTimeout` 方法获取超时的引用。如上所述，使用标准的构造函数**依赖注入** `SchedulerRegistry`：
 
 ```typescript
 constructor(private readonly schedulerRegistry: SchedulerRegistry) {}
@@ -448,7 +448,7 @@ getTimeouts() {
 
 调度器会在应用程序的每个进程中运行每个任务。在负载均衡器后有三个实例的情况下，使用 `@Cron('0 2 * * *')` 调度的任务每晚运行三次：三次发票导出，三次提醒邮件批次。
 
-要使每个时间点只在一个实例上运行任务，请在其 `@Cron()`、`@Interval()` 或 `@Timeout()` 装饰器旁边添加来自 [`@nestjs/locks`](/reliability/locks) 的 `@OnOneInstance()`：
+要使每个时间间隔只在一个实例上运行，请在其 `@Cron()`、`@Interval()` 或 `@Timeout()` 装饰器旁边添加来自 [`@nestjs/locks`](/reliability/locks) 的 `@OnOneInstance()`：
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -466,18 +466,18 @@ export class InvoicesJob {
 
 ```
 
-这些实例通过它们共享的锁存储（例如 PostgreSQL 数据库或 Redis）进行协调。第一个触发任务的实例会获取其租约，并在运行时持续续订，而其他实例则跳过其时间点而不是将任务排队。如果所有者停止，另一个实例将在其下一个时间点接管该任务。一个运行时间可能超过其间隔的任务也会获得 `@WithoutOverlapping()`，这会在前一次运行仍在进行时跳过一个时间点。[Distributed locks](/reliability/locks) 展示了如何注册模块和存储。
+这些实例通过它们共享的锁存储（例如 PostgreSQL 数据库或 Redis）进行协调。第一个触发任务的实例会获取其租约并在运行期间持续续订，而其他实例则跳过其时间间隔，而不是将任务排队。如果所有者停止，另一个实例将在其下一个时间间隔接管任务。一个运行时间可能超过其间隔的任务也会获得 `@WithoutOverlapping()`，这会在前一次运行仍在进行时跳过一个时间间隔。[Distributed locks](/reliability/locks) 展示了如何注册模块和存储。
 
-#### 了解 cron 任务是否实际运行
+#### 了解定时任务是否实际运行
 
-抛出异常的定时任务是一个你会听到的问题。静默地*停止调度*的定时任务（进程崩溃、容器未调度、部署推送了包含拼写错误的 `@Cron()` 表达式）是一个没人会注意到的问题，直到它生成的报告丢失。
+抛出异常的定时任务是一个你会听到的问题。静默地*停止调度*的定时任务（进程崩溃、容器未调度、部署了一个带有拼写错误的 `@Cron()` 表达式）是一个没人会听到的问题，直到它生成的报告丢失为止。
 
-这就是 cron 监控存在的故障模式，而 [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') 在没有第三方 ping 服务或任务在退出时调用的心跳 URL 的情况下解决了这个问题。调度的运行被报告为**任务**，与队列消费者一起，每个任务都有其持续时间、结果和失败原因。当一个命名任务在您设置的容忍期内没有报告时，会触发**任务静默**警报规则，容忍期范围从 2 分钟到 7 天不等：“如果 `daily-invoices` 在过去 26 小时内没有报告，则提醒我”。
+这就是定时任务监控存在的失败模式，[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') 在没有第三方 ping 服务或任务在退出时调用的心跳 URL 的情况下解决了这个问题。调度运行被报告为**任务**，与队列消费者一起，每个任务都有其持续时间、结果和失败原因。当一个命名任务在您设置的容忍期内没有报告时，**任务静默**警报规则会触发，时间范围从 2 分钟到 7 天不等：“如果 `daily-invoices` 在过去 26 小时内没有报告，请提醒我”。
 
-两个细节使其实用而非产生噪音。从未报告过任何内容的作用域不会触发，因此您可以在任务发送前添加规则，而不会因为尚未集成的功能而收到警报。并且规则带有重复的静音计划，因此周末合法不运行的任务不会在周六唤醒任何人。
+两个细节使其更实用而非产生噪音。从未报告过任何内容的作用域不会触发，因此您可以在任务发送前添加规则，而不会因为尚未集成的项目而收到警报。并且规则具有重复的静音计划，因此一个在周末合法不运行的任务不会在周六唤醒任何人。
 
-需要报告自身进度的处理程序可以注入 `TracerService`，并在运行内部记录跨度或自定义指标。特别是指标不与跟踪相关联，因此可以从 cron 任务和生命周期钩子中报告。有关此信息，请参阅 [Manual instrumentation](/observability/manual-instrumentation)，有关设置请参阅 [Observability](/observability/overview) 章。
+需要报告自身进度的处理器可以注入 `TracerService`，并在运行内部记录跨度或自定义指标。特别是指标不与跟踪相关联，因此它们可以从定时任务和生命周期钩子中报告。有关此信息，请参阅 [Manual instrumentation](/observability/manual-instrumentation)，有关设置，请参阅 [Observability](/observability/overview) 章节。
 
 #### 示例
 
-可在 [27-scheduling sample](https://github.com/nestjs/nest/tree/master/sample/27-scheduling) 查看一个可工作的示例。
+一个可工作的示例可在 [27-scheduling sample](https://github.com/nestjs/nest/tree/master/sample/27-scheduling) 中找到。
